@@ -256,6 +256,14 @@ core function swarm::core::WireWriter::WireWriter public explicit: void (std::ve
 core function swarm::core::WireWriter::append public: void (const std::uint8_t *, std::size_t)
 core function swarm::core::WireWriter::reserve public: void (std::size_t)
 core function swarm::core::WireWriter::size public: std::size_t () const
+core function swarm::core::det::evaporationFactor: double (double, Time, Time)
+core function swarm::core::det::exp: double (double)
+core function swarm::core::det::pow: double (double, double)
+core function swarm::core::det::selectNextHop: NodeAddress (const PheromoneTable &, NodeAddress, double, IRng &, NodeAddress) [defaults 4=kInvalidAddress]
+core function swarm::core::det::selectNextHop: NodeAddress (const PheromoneTable &, NodeAddress, double, IRng &, std::vector<WeightedHop> &, NodeAddress) [defaults 5=kInvalidAddress]
+core function swarm::core::det::selectionDistribution: std::vector<WeightedHop> (const PheromoneTable &, NodeAddress, double, NodeAddress) [defaults 3=kInvalidAddress]
+core function swarm::core::det::selectionWeights: std::span<const WeightedHop> (const PheromoneTable &, NodeAddress, double, std::vector<WeightedHop> &, NodeAddress) [defaults 4=kInvalidAddress]
+core function swarm::core::det::selectionWeights: std::vector<WeightedHop> (const PheromoneTable &, NodeAddress, double, NodeAddress) [defaults 3=kInvalidAddress]
 core function swarm::core::energyHopCost: double (double, double)
 core function swarm::core::evaporationFactor: double (double, Time, Time)
 core function swarm::core::findKindName: const char *(std::span<const KindName>, std::uint8_t)
