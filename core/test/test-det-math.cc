@@ -112,6 +112,13 @@ long double ulpError(double got, long double exact) {
     return std::fabs(static_cast<long double>(got) - exact) / ulp;
 }
 
+// The largest error so far; a NaN error stays the maximum for good (later
+// finite errors never replace it), so it fails every bound.
+void keepWorst(long double& worst, long double e) {
+    if (std::isnan(worst)) return;
+    if (!(e <= worst)) worst = e;
+}
+
 }  // namespace
 
 void TestDetMathGolden(Checker& c) {
@@ -215,7 +222,7 @@ void TestDetMathAccuracy(Checker& c) {
             const long double exact = std::exp(static_cast<long double>(x));
             if (exact < 0x1p-1022L) continue;  // subnormal: within 1 ulp, checked below
             const long double e = ulpError(det::exp(x), exact);
-            if (!(e <= worstExp)) worstExp = e;  // a NaN error sticks and fails
+            keepWorst(worstExp, e);
         }
         for (int i = 0; i < n; ++i) {
             const double x = std::exp(60.0 * rng.uniform() - 30.0);
@@ -224,7 +231,7 @@ void TestDetMathAccuracy(Checker& c) {
                 std::pow(static_cast<long double>(x), static_cast<long double>(y));
             if (exact < 0x1p-1022L || exact > 0x1.fffffffffffffp+1023L) continue;
             const long double e = ulpError(det::pow(x, y), exact);
-            if (!(e <= worstPow)) worstPow = e;
+            keepWorst(worstPow, e);
         }
         for (int i = 0; i < n; ++i) {
             const double x = std::exp(4.0 * rng.uniform() - 2.0);
@@ -233,7 +240,7 @@ void TestDetMathAccuracy(Checker& c) {
                 std::pow(static_cast<long double>(x), static_cast<long double>(y));
             if (exact < 0x1p-1022L || exact > 0x1.fffffffffffffp+1023L) continue;
             const long double e = ulpError(det::pow(x, y), exact);
-            if (!(e <= worstInt)) worstInt = e;
+            keepWorst(worstInt, e);
         }
         // The header's bound, 0.501 ulp, plus long double's own error (~2^-10 ulp).
         c.check(worstExp <= 0.502L, "det::exp within 0.502 ulp of long double");
@@ -245,9 +252,15 @@ void TestDetMathAccuracy(Checker& c) {
         for (int i = 0; i < 2000; ++i) {
             const double x = -745.0 + 37.0 * rng.uniform();  // e^x below 2^-1022
             const long double e = ulpError(det::exp(x), std::exp(static_cast<long double>(x)));
-            if (!(e <= worstSub)) worstSub = e;
+            keepWorst(worstSub, e);
         }
         c.check(worstSub <= 1.0L, "det::exp subnormal results within 1 ulp");
+
+        // keepWorst itself: a NaN, then a finite error, still fails the bound.
+        long double probe = 0.0L;
+        keepWorst(probe, std::numeric_limits<long double>::quiet_NaN());
+        keepWorst(probe, 0.25L);
+        c.check(!(probe <= 0.502L), "a NaN error is not replaced by a later finite one");
     }
 }
 
