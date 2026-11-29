@@ -38,6 +38,7 @@ double exp(double x);
 /// x^y, with the special cases of C's pow (C23 F.10.4.5): pow(x, +-0) and
 /// pow(1, y) are 1 even for a NaN; a negative finite x with a non-integer y
 /// is NaN; zeros and infinities give the signed zero or infinity C gives.
+/// A signaling NaN is treated as a quiet one (pow(sNaN, 0) is 1).
 /// An integer y of moderate size is evaluated by repeated squaring in
 /// double-double (so pow(x, 2) is x * x and pow(x, -1) is 1 / x, each
 /// rounded once); any other y as exp(y * log(x)) in double-double.

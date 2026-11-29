@@ -151,6 +151,10 @@ void TestDetMathSpecials(Checker& c) {
     c.check(is(det::pow(nan, 0.0), 1.0) && is(det::pow(nan, -0.0), 1.0), "pow(NaN, +-0) is 1");
     c.check(is(det::pow(1.0, nan), 1.0) && is(det::pow(1.0, kInf), 1.0), "pow(1, y) is 1");
     c.check(std::isnan(det::pow(nan, 2.0)) && std::isnan(det::pow(2.0, nan)), "NaN in, NaN out");
+    const double snan = std::bit_cast<double>(0x7ff0000000000001ULL);
+    c.check(is(det::pow(snan, 0.0), 1.0) && is(det::pow(1.0, snan), 1.0) &&
+                std::isnan(det::pow(snan, 2.0)) && std::isnan(det::exp(snan)),
+            "a signaling NaN is treated as a quiet one");
     c.check(is(det::pow(-1.0, kInf), 1.0) && is(det::pow(-1.0, -kInf), 1.0), "pow(-1, +-inf)");
     c.check(is(det::pow(0.5, kInf), 0.0) && is(det::pow(0.5, -kInf), kInf), "|x| < 1, y inf");
     c.check(is(det::pow(-2.0, kInf), kInf) && is(det::pow(2.0, -kInf), 0.0), "|x| > 1, y inf");

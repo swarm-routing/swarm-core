@@ -14,6 +14,10 @@
 //     det:: bug, not a libm one.
 //   - the same input twice gives the same bits (no hidden state).
 //
+// A signaling NaN is compared as its quiet NaN: det:: treats the two alike
+// (pow(sNaN, 0) is 1, as for any x), while glibc returns NaN for a
+// signaling one, which C23 F.10 allows.
+//
 // Built only with -DSWARM_CORE_FUZZ=ON (clang).
 #include "../swarm-det-math.h"
 
@@ -45,6 +49,12 @@ std::uint64_t bitDistance(double a, double b) {
     return ua > ub ? ua - ub : ub - ua;
 }
 
+// x with a NaN's quiet bit set: the libm oracle's input.
+double quiet(double x) {
+    if (!std::isnan(x)) return x;
+    return std::bit_cast<double>(std::bit_cast<std::uint64_t>(x) | 0x0008000000000000ULL);
+}
+
 void compare(double got, double libm) {
     if (std::isnan(libm)) {
         check(std::isnan(got));
@@ -69,12 +79,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     check(std::bit_cast<std::uint64_t>(p) ==
               std::bit_cast<std::uint64_t>(swarm::core::det::pow(x, y)) ||
           std::isnan(p));
-    compare(p, std::pow(x, y));
+    compare(p, std::pow(quiet(x), quiet(y)));
 
     const double e = swarm::core::det::exp(x);
     check(std::bit_cast<std::uint64_t>(e) ==
               std::bit_cast<std::uint64_t>(swarm::core::det::exp(x)) ||
           std::isnan(e));
-    compare(e, std::exp(x));
+    compare(e, std::exp(quiet(x)));
     return 0;
 }
