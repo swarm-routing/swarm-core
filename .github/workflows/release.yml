@@ -24,9 +24,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "dry-run: bump, build, attest and verify on the runner only; bump: open the bump PR (merging it releases); release-notes: re-render the notes of the release `tag` from CHANGELOG.md"
+        description: "dry-run: bump, build, attest and verify on the runner only; bump: open the bump PR (merging it releases); release-notes: re-render the notes of the release `tag` from CHANGELOG.md; publish: release the already-merged bump commit `sha` by hand (swarm-routing/.github#943)"
         type: choice
-        options: [dry-run, bump, release-notes]
+        options: [dry-run, bump, release-notes, publish]
         default: dry-run
       increment:
         description: "auto: the bump Commitizen reads from the commits; PATCH, MINOR or MAJOR force it (MAJOR for the first release here: 2.0.0, #10)"
@@ -35,6 +35,10 @@ on:
         default: auto
       tag:
         description: "release-notes only: the existing release whose notes are re-rendered, vX.Y.Z (swarm-routing/.github#524)"
+        type: string
+        default: ''
+      sha:
+        description: "mode publish only (swarm-routing/.github#943): the full SHA of a merged bump commit on the default branch whose release never ran; it is built, tagged and published as its push would have. Refused unless it is the merge of a bot/release PR, its message is a bump and v<version> is not out yet (the build then checks the version files)"
         type: string
         default: ''
   push:
@@ -61,6 +65,7 @@ jobs:
       mode: ${{ inputs.mode }}   # empty on push: release
       increment: ${{ inputs.increment != 'auto' && inputs.increment || '' }}  # '' on push and for auto (swarm-routing/.github#211)
       tag: ${{ inputs.tag }}   # release-notes only; '' on push (swarm-routing/.github#524)
+      sha: ${{ inputs.sha }}   # publish only: the merged bump commit to release; '' on push (swarm-routing/.github#943)
       first-release-from-config: true   # no v* tag here yet: continue from .cz.toml's 1.0.0 (swarm-routing/.github#636)
       zenodo: true   # the push path: swarm-core's own concept on the first release (#10)
       vcpkg-ports: swarm-core   # after publish, the org bot opens the port bump PR in swarm-routing/vcpkg-registry
