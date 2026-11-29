@@ -187,6 +187,10 @@ void TestDetMathSpecials(Checker& c) {
         c.check(is(det::pow(x, 2.0), x * x), "pow(x, 2) is x * x");
         c.check(is(det::pow(x, -1.0), 1.0 / x), "pow(x, -1) is 1 / x");
     }
+    // A square that is subnormal: once rounded, not through exp/log.
+    const double x512 = 0x1.0000000000001p-512;
+    c.check(is(det::pow(x512, 2.0), x512 * x512) && is(det::pow(-x512, 2.0), x512 * x512),
+            "pow(x, 2) is x * x for a subnormal square");
     c.check(is(det::pow(2.0, 10.0), 1024.0) && is(det::pow(2.0, -1074.0), tiny), "powers of 2");
     c.check(is(det::pow(10.0, 22.0), 1e22), "10^22 is exact");
     c.check(is(det::pow(2.0, 1024.0), kInf) && is(det::pow(2.0, -1075.0), 0.0), "range ends");
@@ -211,7 +215,7 @@ void TestDetMathAccuracy(Checker& c) {
             const long double exact = std::exp(static_cast<long double>(x));
             if (exact < 0x1p-1022L) continue;  // subnormal: within 1 ulp, checked below
             const long double e = ulpError(det::exp(x), exact);
-            if (e > worstExp) worstExp = e;
+            if (!(e <= worstExp)) worstExp = e;  // a NaN error sticks and fails
         }
         for (int i = 0; i < n; ++i) {
             const double x = std::exp(60.0 * rng.uniform() - 30.0);
@@ -220,7 +224,7 @@ void TestDetMathAccuracy(Checker& c) {
                 std::pow(static_cast<long double>(x), static_cast<long double>(y));
             if (exact < 0x1p-1022L || exact > 0x1.fffffffffffffp+1023L) continue;
             const long double e = ulpError(det::pow(x, y), exact);
-            if (e > worstPow) worstPow = e;
+            if (!(e <= worstPow)) worstPow = e;
         }
         for (int i = 0; i < n; ++i) {
             const double x = std::exp(4.0 * rng.uniform() - 2.0);
@@ -229,7 +233,7 @@ void TestDetMathAccuracy(Checker& c) {
                 std::pow(static_cast<long double>(x), static_cast<long double>(y));
             if (exact < 0x1p-1022L || exact > 0x1.fffffffffffffp+1023L) continue;
             const long double e = ulpError(det::pow(x, y), exact);
-            if (e > worstInt) worstInt = e;
+            if (!(e <= worstInt)) worstInt = e;
         }
         // The header's bound, 0.501 ulp, plus long double's own error (~2^-10 ulp).
         c.check(worstExp <= 0.502L, "det::exp within 0.502 ulp of long double");
@@ -241,7 +245,7 @@ void TestDetMathAccuracy(Checker& c) {
         for (int i = 0; i < 2000; ++i) {
             const double x = -745.0 + 37.0 * rng.uniform();  // e^x below 2^-1022
             const long double e = ulpError(det::exp(x), std::exp(static_cast<long double>(x)));
-            if (e > worstSub) worstSub = e;
+            if (!(e <= worstSub)) worstSub = e;
         }
         c.check(worstSub <= 1.0L, "det::exp subnormal results within 1 ulp");
     }

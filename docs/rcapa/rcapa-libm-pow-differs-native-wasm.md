@@ -32,27 +32,35 @@ core has the same pattern ([swarm-routing/AntHocNet#1294](https://github.com/swa
 ## Reproduction
 
 ```bash
-# the native half: glibc's pow against the correctly rounded value
-git checkout v2.1.1
+# The native half, in a checkout of main at or after the fix. The libm path,
+# swarm::core::evaporationFactor (std::pow), is v2.1.1's code unchanged;
+# swarm::core::det::evaporationFactor is the correctly rounded reference.
 cat > evap2.cc <<'EOF'
-// core/swarm-det-math.h and .cc from main: a correctly rounded reference
-#include "core/swarm-det-math.h"
-#include <cmath>
+#include "core/swarm-selection.h"
 #include <cstdio>
 int main() {
   for (int r = 1; r < 1000; r++)
     for (int e = 1; e < 1000; e++) {
-      double retain = r / 1000.0, x = e / 100.0;
-      double a = std::pow(retain, x), b = swarm::core::det::pow(retain, x);
-      if (a != b) std::printf("%a %a %a %a\n", retain, x, a, b);
+      const double retain = r / 1000.0, t = e / 100.0;
+      const double a = swarm::core::evaporationFactor(retain, t, 1.0);
+      const double b = swarm::core::det::evaporationFactor(retain, t, 1.0);
+      if (a != b) std::printf("%a %a %a %a\n", retain, t, a, b);
     }
 }
 EOF
-g++-13 -std=c++23 -O2 evap2.cc core/swarm-det-math.cc -o evap2 && ./evap2 | wc -l   # 794
-# each line checked with Python: float((Decimal(x) * Decimal(retain).ln()).exp()), prec 60
+g++-13 -std=c++23 -O2 evap2.cc core/swarm-selection.cc core/swarm-det-math.cc \
+  core/swarm-pheromone-table.cc -o evap2 && ./evap2 > evap2.txt && wc -l < evap2.txt  # 794
+cat > check.py <<'EOF'
+from decimal import Decimal, getcontext
+getcontext().prec = 60
+rows = [[float.fromhex(v) for v in line.split()] for line in open("evap2.txt")]
+ok = sum(float((Decimal(t) * Decimal(r).ln()).exp()) == det for r, t, libm, det in rows)
+print(ok, "of", len(rows), "det:: values correctly rounded")
+EOF
+python3 check.py  # 794 of 794 det:: values correctly rounded
 ```
 
-- Release / commit: v2.1.1 (`11e100b91fc6`), the same lines in v2.0.0 and v2.1.0; glibc 2.39 (Ubuntu 2.39-0ubuntu8.12), x86-64.
+- Release / commit: the libm path of v2.1.1 (`11e100b91fc6`; the same lines in v2.0.0 and v2.1.0), run from `main`; glibc 2.39 (Ubuntu 2.39-0ubuntu8.12), x86-64.
 - Seed / run: none, a deterministic grid: retainPerInterval = k/1000, elapsed/interval = j/100, k, j = 1..999.
 - Expected: the same bits on every platform; the correctly rounded value is the one value every platform can agree on.
 - Actual: glibc's `std::pow` is 1 ulp from the correctly rounded value at 794 of the 998001 points, e.g. `evaporationFactor(0.51, 1.05, 1.0)` is `0.49311553527397495` on glibc, correctly rounded `0.4931155352739749`. A libm that rounds those points differently (Emscripten's, per swarm-routing/swarm-routing.github.io#400) returns the other neighbour. The WebAssembly half was not rerun for this document (no emsdk in the container); it stands on the site's report. Logged on the ticket: [reproduce](https://github.com/swarm-routing/swarm-core/issues/113#issuecomment-7257894477).

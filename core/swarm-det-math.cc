@@ -243,6 +243,7 @@ double pow(double x, double y) {
     if (ax == 1.0) return sign;
     if (y == 1.0) return x;
     if (y == -1.0) return 1.0 / x;
+    if (y == 2.0) return x * x;  // once rounded, also when the square is subnormal
     if (absOf(y) <= static_cast<double>(kSquaringBudget) && isInteger(y)) {
         const double r = powInteger(ax, static_cast<std::int64_t>(y));
         if (!isNaN(r)) return sign * r;
