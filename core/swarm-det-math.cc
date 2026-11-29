@@ -57,8 +57,8 @@ struct DD {
     double lo;
 };
 
-bool isNaN(double x) {
-    return x != x;
+bool isNaN(double x) {  // from the bits: exponent all ones, mantissa not zero
+    return (std::bit_cast<std::uint64_t>(x) & 0x7fffffffffffffffULL) > 0x7ff0000000000000ULL;
 }
 bool signBit(double x) {  // true for -0.0 too, which x < 0.0 is not
     return (std::bit_cast<std::uint64_t>(x) >> 63) != 0;
