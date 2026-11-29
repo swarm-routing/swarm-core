@@ -7,12 +7,14 @@
 # else. Names are relative to core/.
 set(SWARM_CORE_SOURCES
   swarm-dedup-history.cc
+  swarm-det-math.cc
   swarm-observer.cc
   swarm-pheromone-table.cc
   swarm-selection.cc
 )
 set(SWARM_CORE_HEADERS
   swarm-dedup-history.h
+  swarm-det-math.h
   swarm-energy-metric.h
   swarm-envelope.h
   swarm-fuzzy-metric.h
@@ -41,6 +43,7 @@ set(SWARM_CORE_TESTBENCH_HEADERS
 set(SWARM_CORE_TEST_SOURCES
   test/all-tests.cc
   test/test-contract.cc
+  test/test-det-math.cc
   test/test-envelope.cc
   test/test-metrics.cc
   test/test-fuzzy-metric.cc

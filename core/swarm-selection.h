@@ -12,9 +12,15 @@
 // rule 5). Unlike AntHocNet, the weights are computed as (value / best)^beta,
 // which gives the same distribution as value^beta but cannot overflow for a
 // large beta.
+//
+// The det:: variants (SWC-001, #113) are the same functions with the libm's
+// std::pow replaced by det::pow (swarm-det-math.h), so their results are the
+// same bits on every platform; the unqualified ones keep the libm and their
+// results. A protocol opts in behind its own switch.
 #ifndef SWARM_CORE_SELECTION_H
 #define SWARM_CORE_SELECTION_H
 
+#include "swarm-det-math.h"
 #include "swarm-pheromone-table.h"
 #include "swarm-ports.h"
 #include "swarm-types.h"
@@ -72,6 +78,31 @@ NodeAddress selectNextHop(const PheromoneTable& table, NodeAddress dest, double 
 /// 1 (no ageing) when elapsed or interval is not positive, or retainPerInterval
 /// is outside [0, 1].
 double evaporationFactor(double retainPerInterval, Time elapsed, Time interval);
+
+namespace det {
+
+/// swarm::core::selectionWeights() with det::pow: the same bits everywhere.
+std::vector<WeightedHop> selectionWeights(const PheromoneTable& table, NodeAddress dest,
+                                          double beta, NodeAddress exclude = kInvalidAddress);
+/// swarm::core::selectionWeights() into `out`, with det::pow.
+std::span<const WeightedHop> selectionWeights(const PheromoneTable& table, NodeAddress dest,
+                                              double beta, std::vector<WeightedHop>& out,
+                                              NodeAddress exclude = kInvalidAddress);
+/// swarm::core::selectionDistribution() with det::pow.
+std::vector<WeightedHop> selectionDistribution(const PheromoneTable& table, NodeAddress dest,
+                                               double beta, NodeAddress exclude = kInvalidAddress);
+/// swarm::core::selectNextHop() with det::pow: the same draws, and the same
+/// pick everywhere for the same draw.
+NodeAddress selectNextHop(const PheromoneTable& table, NodeAddress dest, double beta, IRng& rng,
+                          NodeAddress exclude = kInvalidAddress);
+/// swarm::core::selectNextHop() with the caller's scratch, with det::pow.
+NodeAddress selectNextHop(const PheromoneTable& table, NodeAddress dest, double beta, IRng& rng,
+                          std::vector<WeightedHop>& scratch, NodeAddress exclude = kInvalidAddress);
+/// swarm::core::evaporationFactor() with det::pow: retainPerInterval^(elapsed
+/// / interval), the same bits everywhere; 1 in the same cases.
+double evaporationFactor(double retainPerInterval, Time elapsed, Time interval);
+
+}  // namespace det
 
 }  // namespace swarm::core
 

@@ -17,8 +17,8 @@ This page is the project's flow and its index.
 
 | | |
 |---|---|
-| Published as | RCAPA does not apply yet: nothing is released, so no other project consumes a version. It applies from the first release on |
-| ID prefix | none yet: one is added to CONTRIBUTING's prefix table with the first release (CONTRIBUTING "RCAPA") |
+| Published as | the GitHub release tarball (`make dist`), its Zenodo record (concept DOI [10.5281/zenodo.24476619](https://doi.org/10.5281/zenodo.24476619)) and the vcpkg port `swarm-core`, from v2.0.0 (2026-11-23); every protocol and swarm-routing/swarm-adapter-ns3 lock a release |
+| ID prefix | `SWC` (CONTRIBUTING's prefix table still maps it to swarm-routing/swarm-adapter-ns3, where `core/` lived before its extraction; swarm-routing/swarm-core#113) |
 | Ticket | an issue in swarm-routing/swarm-core, form *Regression in a release (RCAPA)*, title `[rcapa] <PREFIX>-NNN <short description>` (the prefix above, once assigned), labels `rcapa` and `bug` |
 | Verified by | from the first release: the consumer's failing check on the new version against the old one, and this repository's own required checks |
 | Corrective action | from the first release: the fix with its test, then a patch release (CONTRIBUTING "Cutting a release") |
@@ -43,6 +43,7 @@ sequenceDiagram
 
 | ID | RCAPA | RCAPA ticket | Fixed in |
 |----|-------|--------------|----------|
+| SWC-001 | [evaporationFactor and the selection weights use the libm's pow, so native and WebAssembly differ by 1 ulp](rcapa-libm-pow-differs-native-wasm.md) | [swarm-routing/swarm-core#113](https://github.com/swarm-routing/swarm-core/issues/113) | opt-in `det::` functions on `main` ([swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114)); release v2.2.0 pending |
 
 ## Adding one: the ticket first
 

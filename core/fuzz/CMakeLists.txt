@@ -9,18 +9,22 @@
 #
 # A target is fuzz-<name>.cc here plus its <name> in the list below; CI
 # (core.yml, job `fuzz`) runs every fuzz-* executable it finds, so nothing else
-# changes. The readers are header-only, so a target links no library.
+# changes. The readers are header-only, so a target links no library; a
+# target of a compiled file (det-math) builds that file in, instrumented with
+# it, and names it in SWARM_CORE_FUZZ_SOURCES_<name>.
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   message(FATAL_ERROR "SWARM_CORE_FUZZ needs Clang (libFuzzer); CMAKE_CXX_COMPILER is ${CMAKE_CXX_COMPILER_ID}")
 endif()
 
 set(SWARM_CORE_FUZZ_TARGETS
+  det-math
   envelope
   wire-reader
 )
+set(SWARM_CORE_FUZZ_SOURCES_det-math ../swarm-det-math.cc)
 
 foreach(_name IN LISTS SWARM_CORE_FUZZ_TARGETS)
-  add_executable(fuzz-${_name} fuzz-${_name}.cc)
+  add_executable(fuzz-${_name} fuzz-${_name}.cc ${SWARM_CORE_FUZZ_SOURCES_${_name}})
   target_compile_options(fuzz-${_name} PRIVATE -g -fsanitize=fuzzer,address,undefined
                                                -fno-sanitize-recover=all -fno-omit-frame-pointer)
   target_link_options(fuzz-${_name} PRIVATE -fsanitize=fuzzer,address,undefined)
