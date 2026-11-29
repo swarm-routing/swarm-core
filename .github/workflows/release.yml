@@ -38,7 +38,7 @@ on:
         type: string
         default: ''
       sha:
-        description: "mode publish only (swarm-routing/.github#943): the full SHA of a merged bump commit on the default branch whose release never ran; it is built, tagged and published as its push would have. Refused unless it is the merge of a bot/release PR, its message is a bump, its version files hold the PR's version and v<version> is not out yet"
+        description: "mode publish only (swarm-routing/.github#943): the full SHA of a merged bump commit on the default branch whose release never ran; it is built, tagged and published as its push would have. Refused unless it is the merge of a bot/release PR, its message is a bump and v<version> is not out yet (the build then checks the version files)"
         type: string
         default: ''
   push:
