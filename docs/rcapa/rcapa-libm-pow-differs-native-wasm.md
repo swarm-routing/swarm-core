@@ -40,7 +40,9 @@ call, so v2.2.0's `det::` functions are the comparison, and v2.2.0's
 unqualified functions must still give v2.1.1's bits.
 
 ```bash
-git archive v2.1.1 core | tar -x -C v2.1.1/   # likewise v2.2.0
+mkdir -p v2.1.1 v2.2.0
+git archive v2.1.1 core | tar -x -C v2.1.1
+git archive v2.2.0 core | tar -x -C v2.2.0
 cat > grid.cc <<'EOF'
 #include "core/swarm-selection.h"
 #include <cstdio>
