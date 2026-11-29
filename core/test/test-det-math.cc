@@ -324,4 +324,159 @@ void TestDetSelection(Checker& c) {
             "no route: no draw");
 }
 
+namespace {
+
+struct EvapCase {
+    double retain;
+    Time elapsed;
+    Time interval;
+    double expected;
+};
+
+// retain, elapsed, interval, the correctly rounded retain^(elapsed / interval)
+// (the quotient one IEEE division). The first four are evaporation-grid
+// points where glibc 2.39's std::pow returns the neighbour (the SWC-001
+// reproduction).
+constexpr std::array<EvapCase, 9> kEvapGolden{{
+    {0.51, 1.05, 1.0, 0x1.f8f347649ae30p-2},
+    {0.189, 0.98, 1.0, 0x1.902fc3af54a2ap-3},
+    {0.778, 0.19, 1.0, 0x1.e82733f9d7e7fp-1},
+    {0.945, 5.57, 1.0, 0x1.759d9f737b0fep-1},
+    {0.9, 3.7, 10.0, 0x1.ec6caec5697a4p-1},
+    {0.95, 0.25, 0.5, 0x1.f3092ece5bc35p-1},
+    {0.999, 12.5, 2.0, 0x1.fccef285ed7bep-1},
+    {0.3, 0.001, 1.0, 0x1.ff6249afa2715p-1},
+    {0.8, 7.0, 3.0, 0x1.3030f03de9991p-1},
+}};
+
+constexpr std::array<double, 7> kGoldenDraws{0.0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.999};
+
+struct SelectionCase {
+    NodeAddress dest;
+    double beta;
+    NodeAddress exclude;
+    std::vector<WeightedHop> weights;       // (value / best)^beta, correctly rounded
+    std::vector<WeightedHop> distribution;  // weight / sum, the sum in neighbour order
+    std::array<NodeAddress, 7> picks;       // the roulette's pick for each kGoldenDraws
+};
+
+// The table below: dest 7 holds 1: 1.0, 2: 0.51, 3: 0.25, 4: 0.7 (0.51^1.05
+// is one of glibc's misses); dest 5 holds 1: 0.3, 2: 0.9, 3: 0.45. No draw
+// lies within 1e-6 of a bucket boundary, so the picks hold on any target.
+std::vector<SelectionCase> selectionGolden() {
+    return {
+        {7,
+         1.05,
+         kInvalidAddress,
+         {{1, 0x1.0000000000000p+0},
+          {2, 0x1.f8f347649ae30p-2},
+          {3, 0x1.ddb680117ab12p-3},
+          {4, 0x1.6010a685c33fep-1}},
+         {{1, 0x1.a8312b6983edfp-2},
+          {2, 0x1.a259f53823e4dp-3},
+          {3, 0x1.8bc90287020dep-4},
+          {4, 0x1.23af9958a99c5p-2}},
+         {1, 1, 1, 2, 3, 4, 4}},
+        {7,
+         2.5,
+         kInvalidAddress,
+         {{1, 0x1.0000000000000p+0},
+          {2, 0x1.7c69bcd1f72edp-3},
+          {3, 0x1.0000000000000p-5},
+          {4, 0x1.a3cd72ed9866dp-2}},
+         {{1, 0x1.3ab26c947a68ep-1},
+          {2, 0x1.d3a2d47811dd4p-4},
+          {3, 0x1.3ab26c947a68ep-6},
+          {4, 0x1.02074aefbf105p-2}},
+         {1, 1, 1, 1, 2, 4, 4}},
+        {7,
+         0.37,
+         kInvalidAddress,
+         {{1, 0x1.0000000000000p+0},
+          {2, 0x1.8f170f13ea532p-1},
+          {3, 0x1.328df6e1fea77p-1},
+          {4, 0x1.c0b33e74e5856p-1}},
+         {{1, 0x1.3aa2313234f86p-2},
+          {2, 0x1.ea7f21c7a6fbep-3},
+          {3, 0x1.78c45990b8c64p-3},
+          {4, 0x1.13bc11219b269p-2}},
+         {1, 1, 1, 2, 3, 4, 4}},
+        {5,
+         1.05,
+         kInvalidAddress,
+         {{1, 0x1.4316df79a7b97p-2}, {2, 0x1.0000000000000p+0}, {3, 0x1.ee8f34dd8042ep-2}},
+         {{1, 0x1.674a6133e0dfep-3}, {2, 0x1.1caf1d09f3aa7p-1}, {3, 0x1.12fc9552283b1p-2}},
+         {1, 1, 2, 2, 2, 3, 3}},
+        {5,
+         2.5,
+         kInvalidAddress,
+         {{1, 0x1.06c22e8802d6ep-4}, {2, 0x1.0000000000000p+0}, {3, 0x1.6a09e667f3bcdp-3}},
+         {{1, 0x1.a77cd1790fa6ep-5}, {2, 0x1.9c98495ac592fp-1}, {3, 0x1.23bfa636a5ca5p-3}},
+         {1, 2, 2, 2, 2, 3, 3}},
+        {5,
+         0.37,
+         kInvalidAddress,
+         {{1, 0x1.54fc1fcd4e434p-1}, {2, 0x1.0000000000000p+0}, {3, 0x1.8c2d382bb2f2bp-1}},
+         {{1, 0x1.1785b58b56d5fp-2}, {2, 0x1.a3b641e981ef8p-2}, {3, 0x1.44c4088b273a9p-2}},
+         {1, 1, 2, 2, 3, 3, 3}},
+        {7,
+         2.5,
+         1,
+         {{2, 0x1.cff5b18d95d8fp-2}, {3, 0x1.383915751388ep-4}, {4, 0x1.0000000000000p+0}},
+         {{2, 0x1.2f60c9f7473b2p-2}, {3, 0x1.9851777a7f21dp-5}, {4, 0x1.4eca838cb4706p-1}},
+         {2, 2, 3, 4, 4, 4, 4}},
+    };
+}
+
+bool sameHops(std::span<const WeightedHop> got, const std::vector<WeightedHop>& want) {
+    if (got.size() != want.size()) return false;
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        if (got[i].node != want[i].node || !sameBits(got[i].weight, want[i].weight)) return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+void TestDetSelectionGolden(Checker& c) {
+    // The det:: selection and evaporation results pinned bit for bit on fixed
+    // inputs (SWC-001's preventive action, #113). Each expected value is the
+    // correctly rounded result, computed outside this code with Python's
+    // decimal at 100 digits (and confirmed at 150): the bits every platform
+    // must give, whatever its libm.
+    for (const auto& g : kEvapGolden) {
+        const double got = det::evaporationFactor(g.retain, g.elapsed, g.interval);
+        c.check(sameBits(got, g.expected), "det::evaporationFactor(" + hex(g.retain) + ", " +
+                                               hex(g.elapsed) + ", " + hex(g.interval) +
+                                               ") = " + hex(got) + ", pinned " + hex(g.expected));
+    }
+
+    PheromoneTable t(8);
+    t.set(7, 1, 1.0);
+    t.set(7, 2, 0.51);
+    t.set(7, 3, 0.25);
+    t.set(7, 4, 0.7);
+    t.set(5, 1, 0.3);
+    t.set(5, 2, 0.9);
+    t.set(5, 3, 0.45);
+    std::vector<WeightedHop> scratch;
+    for (const auto& g : selectionGolden()) {
+        const std::string name = "dest " + std::to_string(g.dest) + ", beta " + hex(g.beta) +
+                                 ", exclude " + std::to_string(g.exclude);
+        c.check(sameHops(det::selectionWeights(t, g.dest, g.beta, g.exclude), g.weights),
+                "det::selectionWeights pinned: " + name);
+        c.check(sameHops(det::selectionWeights(t, g.dest, g.beta, scratch, g.exclude), g.weights),
+                "det::selectionWeights into scratch pinned: " + name);
+        c.check(sameHops(det::selectionDistribution(t, g.dest, g.beta, g.exclude), g.distribution),
+                "det::selectionDistribution pinned: " + name);
+        bool picks = true;
+        for (std::size_t i = 0; i < kGoldenDraws.size(); ++i) {
+            FixedRng rng(kGoldenDraws[i]);
+            picks = picks && det::selectNextHop(t, g.dest, g.beta, rng, g.exclude) == g.picks[i] &&
+                    det::selectNextHop(t, g.dest, g.beta, rng, scratch, g.exclude) == g.picks[i];
+        }
+        c.check(picks, "det::selectNextHop picks pinned: " + name);
+    }
+}
+
 }  // namespace swarm::core::test

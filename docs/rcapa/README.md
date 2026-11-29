@@ -43,7 +43,7 @@ sequenceDiagram
 
 | ID | RCAPA | RCAPA ticket | Fixed in |
 |----|-------|--------------|----------|
-| SWC-001 | [evaporationFactor and the selection weights use the libm's pow, so native and WebAssembly differ by 1 ulp](rcapa-libm-pow-differs-native-wasm.md) | [swarm-routing/swarm-core#113](https://github.com/swarm-routing/swarm-core/issues/113) | opt-in `det::` functions on `main` ([swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114)); release v2.2.0 pending |
+| SWC-001 | [evaporationFactor and the selection weights use the libm's pow, so native and WebAssembly differ by 1 ulp](rcapa-libm-pow-differs-native-wasm.md) | [swarm-routing/swarm-core#113](https://github.com/swarm-routing/swarm-core/issues/113) | v2.2.0, DOI [10.5281/zenodo.24655557](https://doi.org/10.5281/zenodo.24655557): the opt-in `det::` functions ([swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114)); ticket open until the site's native-vs-WebAssembly byte gate runs green |
 
 ## Adding one: the ticket first
 
