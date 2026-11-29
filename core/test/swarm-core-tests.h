@@ -39,6 +39,7 @@ void TestDetMathGolden(Checker& c);
 void TestDetMathSpecials(Checker& c);
 void TestDetMathAccuracy(Checker& c);
 void TestDetSelection(Checker& c);
+void TestDetSelectionGolden(Checker& c);
 void TestRoulette(Checker& c);
 void TestSelectionDeterminism(Checker& c);
 void TestSelectionScratch(Checker& c);

@@ -11,7 +11,7 @@ namespace swarm::core::test {
 
 namespace {
 
-constexpr std::array<NamedTest, 47> kTests{{
+constexpr std::array<NamedTest, 48> kTests{{
     {"wire: roundtrip of every field", TestWireRoundtrip},
     {"wire: the reader fails closed", TestWireFailsClosed},
     {"wire: seeded fuzz (fails or round-trips to itself)", TestWireFuzz},
@@ -39,6 +39,7 @@ constexpr std::array<NamedTest, 47> kTests{{
     {"det math: the special cases of C's pow and exp", TestDetMathSpecials},
     {"det math: within 0.502 ulp of long double", TestDetMathAccuracy},
     {"det math: det:: evaporation and selection", TestDetSelection},
+    {"det math: det:: evaporation and selection, golden bit patterns", TestDetSelectionGolden},
     {"roulette selection", TestRoulette},
     {"roulette selection: fixed seed, fixed sequence", TestSelectionDeterminism},
     {"roulette selection: caller scratch", TestSelectionScratch},
