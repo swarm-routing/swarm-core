@@ -1,5 +1,7 @@
 ## v2.1.1 (2026-11-29)
 
+No change to `core/`: its API, wire formats and behaviour are as in v2.1.0 (`git diff v2.1.0 v2.1.1 -- core` is empty). The release carries the org-template refreshes by org-bot (#83 to #98, #104, #105), the `[settings]` classification of the checks that run on main (#103), the README split between what v2.1.0 ships and what is on main (#100), the epic-list refreshes (#101, #102) and the version bump (#106).
+
 ## v2.1.0 (2026-11-25)
 
 ### Feat
