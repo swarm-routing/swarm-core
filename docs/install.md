@@ -108,12 +108,18 @@ lands on neighbour 2, whose pheromone is the larger.
 
 ## Without vcpkg
 
-From a checkout, install `core/` to a prefix and point your project at it:
+From a swarm-core checkout, install `core/` to a prefix:
 
 ```bash
 cmake -S core -B build/core -DCMAKE_INSTALL_PREFIX="$HOME/swarm-core-install"
 cmake --build build/core -j
 cmake --install build/core
+```
+
+then, from your own project's directory (the swarm-core checkout has no
+top-level `CMakeLists.txt`), point the project at the prefix:
+
+```bash
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$HOME/swarm-core-install"
 ```
 
