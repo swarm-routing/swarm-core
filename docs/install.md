@@ -1,28 +1,18 @@
 # Install swarm-core
 
-<!--
-The org's skeleton for docs/install.md (swarm-routing/.github#881, #884), an
-org-sync seed for every C++ repository: written once, then the repository's
-own. Fill every section from what actually works today (the commands CI
-runs, the release assets, the vcpkg port); never invent a command or a
-version. A section with nothing to say for this repository keeps one sentence
-saying so (an ns-3 module has no vcpkg port until the registry's `ns3` port
-lands; a core-only repository supports no simulator). The "Known simulator
-bugs" block is org-managed: generated from swarm-routing/sim-tools
-docs/ns3-bugs.md by swarm-routing/.github cmd/ns3-bugs where the repository
-builds on ns-3 (else one line that it does not apply), and refreshed by
-org-bot's org-sync PRs; never edit it here. Delete this comment.
--->
-
-What a user installs from this repository (the C++ library, the ns-3 module,
-the tools) and which of the sections below applies to which part.
+What a user installs from this repository: `core/`, the simulator-free C++
+library that every swarm-routing protocol core builds on, as the CMake package
+`swarm-core` (target `swarm::core`) or the vcpkg port `swarm-core`. swarm-core
+has no ns-3 module; the ns-3 adapter is swarm-routing/swarm-adapter-ns3, which
+builds on a swarm-core release.
 
 ## Supported platforms
 
 | Part | Platform | Compiler, C++ standard | CMake | Simulator |
 |------|----------|------------------------|-------|-----------|
-| `core/` | Linux x64 (Ubuntu 24.04, as CI) | GCC 13 / Clang 18, C++20 | 3.28 | none |
-| ns-3 module | Linux x64 | as the ns-3 release | as the ns-3 release | ns-3.48, ns-3.49 |
+| `core/` | Linux x64 (Ubuntu 24.04, as CI) | GCC 13, GCC 14 or Clang 18, C++23 | 3.20 | none |
+
+CI also builds `core/` with MSVC on Windows, report-only (`core (msvc, report-only)`).
 
 ## Linux through vcpkg (manifest mode)
 
@@ -43,7 +33,7 @@ Then, in your project, declare the dependency. `vcpkg.json`:
 {
   "name": "my-simulation",
   "version": "0.1.0",
-  "dependencies": ["<port>"]
+  "dependencies": ["swarm-core"]
 }
 ```
 
@@ -63,7 +53,7 @@ the registry's `main` for ours):
       "kind": "git",
       "repository": "https://github.com/swarm-routing/vcpkg-registry",
       "baseline": "<vcpkg-registry commit>",
-      "packages": ["swarm-core", "<port>"]
+      "packages": ["swarm-core"]
     }
   ]
 }
@@ -72,12 +62,12 @@ the registry's `main` for ours):
 `CMakeLists.txt`:
 
 ```cmake
-cmake_minimum_required(VERSION 3.28)
+cmake_minimum_required(VERSION 3.20)
 project(my-simulation CXX)
-set(CMAKE_CXX_STANDARD 20)
-find_package(<port> CONFIG REQUIRED)
+set(CMAKE_CXX_STANDARD 23)
+find_package(swarm-core CONFIG REQUIRED)
 add_executable(my-simulation main.cc)
-target_link_libraries(my-simulation PRIVATE <imported target>)
+target_link_libraries(my-simulation PRIVATE swarm::core)
 ```
 
 Configure with the vcpkg toolchain, which installs the manifest's ports
@@ -88,40 +78,63 @@ cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcp
 cmake --build build -j
 ```
 
-A minimal `main.cc` that uses the library, and what it prints.
+A minimal `main.cc` that uses the library. The installed headers are included
+by their bare names, as `core/` includes them:
+
+```cpp
+#include "swarm-pheromone-table.h"
+#include "swarm-selection.h"
+
+#include <cstdio>
+
+namespace {
+struct FixedRng : swarm::core::IRng {
+    double uniform() override { return 0.5; }
+    int uniformInt(int) override { return 0; }
+};
+}  // namespace
+
+int main() {
+    swarm::core::PheromoneTable table(16);
+    table.set(/*dest=*/9, /*neighbor=*/1, 1.0);
+    table.set(9, 2, 3.0);
+    FixedRng rng;
+    std::printf("next hop toward 9: %d\n", swarm::core::selectNextHop(table, 9, 1.0, rng));
+}
+```
+
+It prints `next hop toward 9: 2`: with the generator fixed at 0.5 the roulette
+lands on neighbour 2, whose pheromone is the larger.
+
+## Without vcpkg
+
+From a checkout, install `core/` to a prefix and point your project at it:
+
+```bash
+cmake -S core -B build/core -DCMAKE_INSTALL_PREFIX="$HOME/swarm-core-install"
+cmake --build build/core -j
+cmake --install build/core
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$HOME/swarm-core-install"
+```
+
+or add it to your own `CMakeLists.txt` without installing it:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(swarm-core GIT_REPOSITORY https://github.com/swarm-routing/swarm-core.git
+                     GIT_TAG v2.2.0 SOURCE_SUBDIR core)
+FetchContent_MakeAvailable(swarm-core)
+```
 
 ## ns-3
 
-One subsection per ns-3 release this repository supports (the releases its
-CI builds on), newest first. Each is a complete example install.
-
-### ns-3.49
-
-- **Required tools**: the compiler and CMake above, Python 3, Git, Ninja or
-  Make; what ns-3 itself requires for the modules this one depends on.
-- **Optional tools**: the `ns3-dev` container image (everything preinstalled),
-  `ccache`, `gdb`, NetAnim, Python bindings; what each adds.
-- **Install**: the commands, from a clean machine to a run of the module's
-  example, with the ns-3 release tag and this repository's release tag:
-
-```bash
-git clone --branch ns-3.49 --depth 1 https://gitlab.com/nsnam/ns-3-dev.git ns-3
-git clone --branch v<version> --depth 1 https://github.com/swarm-routing/swarm-core.git ns-3/contrib/swarm-core
-cd ns-3
-./ns3 configure --enable-examples --enable-tests
-./ns3 build
-./test.py --suite=swarm-core
-```
-
-- **Or the container**: `docker run --rm -it ghcr.io/swarm-routing/ns3-dev:3.49`
-  and the commands that build this module in it.
-- **Known bugs on this release**: the IDs from the table below that affect it,
-  and what this repository does about each.
+swarm-core is not an ns-3 module and installs nothing into ns-3. The ns-3
+adapter, swarm-routing/swarm-adapter-ns3, depends on a swarm-core release and
+carries the ns-3 install steps.
 
 ## OMNeT++
 
-Not supported yet: swarm-adapter-omnet adds it. This section gets one
-subsection per OMNeT++ release once a release of this repository supports it.
+Not supported yet: swarm-adapter-omnet adds it.
 
 ## Known simulator bugs
 
@@ -132,5 +145,10 @@ does not apply to it (swarm-routing/.github#961).
 
 ## Troubleshooting
 
-The failures people meet installing this repository (a missing port, a
-baseline without the version, an ns-3 configure error) and their fixes.
+- `find_package(swarm-core CONFIG)` cannot find the package: add the install
+  prefix to `CMAKE_PREFIX_PATH`, or configure with the vcpkg toolchain file.
+- A compile error from the library's headers: `core/` builds as C++23
+  (`CMAKE_CXX_STANDARD 23`); use GCC 13 or newer or Clang 18, and set
+  `CMAKE_CXX_STANDARD` to 23 in your project.
+- `#include <swarm-core/...>` is not found: the installed headers are
+  included by their bare names (`"swarm-selection.h"`).
