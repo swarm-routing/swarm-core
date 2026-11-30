@@ -6,7 +6,7 @@ section a task needs, not the whole file.
 
 ## Current state
 
-swarm-core is released (latest `v2.1.1`); `core/` is the CMake project and the
+swarm-core is released (latest `v2.2.0`); `core/` is the CMake project and the
 whole shipped library. What it holds and where: [docs/architecture.md](docs/architecture.md).
 Release state and the open epics: [README.md](README.md).
 

@@ -27,4 +27,4 @@ and the glossary), [`AGENTS.md`](../AGENTS.md) (build, verify, the rules).
 
 | Page | What it answers |
 |---|---|
-| [references.bib](references.bib) | The works this repository cites, with their DOIs. |
+| [references.bib](references.bib) | The bibliography: today the swarm-adapter-ns3 release record; the paper cited in `core/swarm-energy-metric.h` is not yet in it. |

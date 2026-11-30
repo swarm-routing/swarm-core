@@ -15,7 +15,7 @@ swarm-core is layer 1 of the org's hexagonal layout (swarm-routing/.github#672):
 
 ## Status
 
-Latest release `v2.1.1` (2026-11-29, #106; `core/` as in `v2.1.0`, 2026-11-25, #80). The first release, `v2.0.0`, shipped 2026-11-23 (#10) and has none of `IEnergyProvider` with `EnergySnapshot` and `PowerSource`, `ILocationProvider`, the 4-byte envelope or the contract suite, which `v2.1.0` added. On `main`, unreleased (for `v2.2.0`): `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113). Not yet: the host contract, the next major `v3.0.0` (#62). The plan is #3 and swarm-routing/.github#672; the open epics are under [Epics](#epics).
+Latest release `v2.2.0` (2026-11-29, [CHANGELOG.md](CHANGELOG.md)): it added `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113). `v2.1.1` (2026-11-29) did not change `core/` from `v2.1.0` (2026-11-25, #80), which added `IEnergyProvider` with `EnergySnapshot` and `PowerSource`, `ILocationProvider`, the 4-byte envelope and the contract suite; none of these is in the first release, `v2.0.0` (2026-11-23, #10). Not yet: the host contract, the next major `v3.0.0` (#62). The plan is #3 and swarm-routing/.github#672; the open epics are under [Epics](#epics).
 
 ## Quick start
 
@@ -24,7 +24,17 @@ git clone https://github.com/swarm-routing/swarm-core.git && cd swarm-core
 make test    # cmake -S core -B build/core, build, then ctest
 ```
 
-It prints the ctest summary, `100% tests passed` when everything is green. A consumer adds `core/` with `FetchContent` and `SOURCE_SUBDIR core`, or with `find_package(swarm-core CONFIG)`, and links `swarm::core`; the per-platform steps are in [docs/install.md](docs/install.md), the toolchain and CI in [docs/development.md](docs/development.md).
+It prints the ctest summary, `100% tests passed` when everything is green. It needs CMake 3.20 or newer and a C++23 compiler (CI builds with GCC 13, GCC 14 and Clang 18). A consumer adds `core/` to its own `CMakeLists.txt`:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(swarm-core GIT_REPOSITORY https://github.com/swarm-routing/swarm-core.git
+                     GIT_TAG v2.2.0 SOURCE_SUBDIR core)
+FetchContent_MakeAvailable(swarm-core)
+target_link_libraries(my_protocol PRIVATE swarm::core)
+```
+
+or installs it and uses `find_package(swarm-core CONFIG REQUIRED)` with the same target. More: [docs/install.md](docs/install.md) and [docs/development.md](docs/development.md), both still being rewritten from the org's templates.
 
 ## How it works
 
@@ -35,7 +45,7 @@ flowchart TB
     core --> prims["swarm-core primitives"]
 ```
 
-A protocol's `core/` takes time, randomness, neighbours, timers, link state and energy only through the ports in `core/swarm-ports.h`, so one seed gives one trace on any host (org rule 5). The primitives hold what the protocols share: `PheromoneTable`, `selectNextHop`, `DedupHistory`, `VisitedPath`, `EnergyMetric` and `FuzzyMetric`, the wire helpers in `core/swarm-wire.h`, and the daemon's envelope in `core/swarm-envelope.h` (never in ns-3, [ADR-0006](https://github.com/swarm-routing/.github/blob/main/docs/adr/0006-one-wire-format-rule-and-a-daemon-only-envelope.md), #52).
+A protocol's `core/` takes time, randomness, neighbours, timers, link state and energy only through the ports in `core/swarm-ports.h`, so one seed gives one trace on a host (org rule 5). Across hosts the trace is the same only where the floating-point functions agree: the plain selection and evaporation functions call the libm's `pow`, which can differ by 1 ulp between native and WebAssembly (SWC-001), and their `det::` variants do not. The primitives hold what the protocols share: `PheromoneTable`, `selectNextHop`, `DedupHistory`, `VisitedPath`, `EnergyMetric` and `FuzzyMetric`, the wire helpers in `core/swarm-wire.h`, and the daemon's envelope in `core/swarm-envelope.h` (never in ns-3, [ADR-0006](https://github.com/swarm-routing/.github/blob/main/docs/adr/0006-one-wire-format-rule-and-a-daemon-only-envelope.md), #52).
 
 Every structure that grows is capped (golden rule 7), and a value a host cannot provide reads as NaN or "no evidence", never as a wrong number. In full, with the file and class of each concept: [docs/architecture.md](docs/architecture.md).
 

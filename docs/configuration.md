@@ -40,7 +40,7 @@ column says; none of these constructors throws.
 
 | Name | Type | Default | Unit | Range | Source | Set by |
 |---|---|---|---|---|---|---|
-| `floor` of `EnergyMetric` (`kDefaultFloor`, [`core/swarm-energy-metric.h`](../core/swarm-energy-metric.h)) | `double` | `0.01` (a drained relay costs 100 hops) | none (fraction of the battery) | finite, in (0, 1]; non-finite or not positive reads as the default, above 1 as 1 | AntHocNet's `Config::energyCostFloor`, itself an implementation choice (no paper gives it, as the header says); the metric's line is BeeAdHoc and EEABR (Camilo et al., 2006, cited in the header) | constructor argument |
+| `floor` of `EnergyMetric` (`kDefaultFloor`, [`core/swarm-energy-metric.h`](../core/swarm-energy-metric.h)) | `double` | `0.01` (a drained relay costs 100 hops) | none (fraction of the battery) | finite, in (0, 1]; non-finite or not positive reads as the default, a positive value below the smallest normal `double` as that value, above 1 as 1 | AntHocNet's `Config::energyCostFloor`, itself an implementation choice (no paper gives it, as the header says); the metric's line is BeeAdHoc and EEABR (Camilo et al., 2006, cited in the header) | constructor argument |
 | `delayLow` of `FuzzyMetricParams` ([`core/swarm-fuzzy-metric.h`](../core/swarm-fuzzy-metric.h)) | `double` | `1.5` | none (path time per hop over `hopTime`) | finite, below `delayHigh`, else both read as their defaults | implementation choice: no source gives the fuzzy breakpoints (#3) | field of `FuzzyMetricParams` |
 | `delayHigh` of `FuzzyMetricParams` | `double` | `4.0` | none (path time per hop over `hopTime`) | finite, above `delayLow` | implementation choice (#3) | field of `FuzzyMetricParams` |
 | `stabilityLow` of `FuzzyMetricParams` | `double` | `0.25` | none (link stability) | finite, below `stabilityHigh`, else both read as their defaults | implementation choice (#3) | field of `FuzzyMetricParams` |
@@ -59,9 +59,9 @@ the contract suite of
 
 | Name | Type | Default | Unit | Range | Source | Set by |
 |---|---|---|---|---|---|---|
-| `seed` of `NetworkConfig` | `std::uint64_t` | `1` | none | any | implementation choice | field of `NetworkConfig` |
+| `seed` of `NetworkConfig` | `std::uint64_t` | `1` | none | any | implementation choice | field of `NetworkConfig` (a contract-suite run replaces `ContractSpec::config.seed` with `ContractSpec::seed` or `otherSeed`, so set those) |
 | `macDelay` of `NetworkConfig` | `Time` | `0.001` | s | any (the header states none) | implementation choice: send to receive on every hop | field of `NetworkConfig` |
-| `maxPendingEvents` of `NetworkConfig` (`EventQueue::kDefaultMaxPending`) | `std::size_t` | `1048576` (2^20) | events | at least 1 | implementation choice: golden rule 7 | field of `NetworkConfig`, or the `EventQueue` constructor |
+| `maxPendingEvents` of `NetworkConfig` (`EventQueue::kDefaultMaxPending`) | `std::size_t` | `1048576` (2^20) | events | any; 0 is kept, not clamped, and `EventQueue` then refuses every event, which a contract run reports | implementation choice: golden rule 7 | field of `NetworkConfig`, or the `EventQueue` constructor |
 | `maxTrace` of `NetworkConfig` | `std::size_t` | `65536` (2^16) | records | any; the digest sees every record | implementation choice: golden rule 7 | field of `NetworkConfig` |
 | `topology` of `ContractSpec` | `Topology` | `Topology::line(6)` | nodes | at least 3 for the hop-limit check | implementation choice: a line has one path, so a flood's reach is easy to assert | field of `ContractSpec` |
 | `duration` of `ContractSpec` | `Time` | `10.0` | s | positive | implementation choice | field of `ContractSpec` |
