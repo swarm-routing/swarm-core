@@ -1,8 +1,11 @@
 # The class documentation of swarm-core (swarm-routing/.github#881, #883): an
 # org-sync seed, the repository's own once written. CI builds it on every PR
 # (the org-managed .github/workflows/api-docs.yml, reusable-doxygen.yml) and
-# the site publishes it at /swarm-core/api/. Point INPUT at the public headers
-# (the core's include/, the ns-3 module's model/ and helper/), never at tests.
+# the site publishes it at /swarm-core/api/. INPUT is the public API: README.md
+# (the main page) and core/, headers only. core/testbench/ is listed because
+# docs/api-policy.md makes it public API (installed, included by protocol
+# repositories' core tests); the tests, benchmarks and fuzz targets are not.
+# swarm-core has no ns-3 module, so there is no model/ or helper/.
 # Locally: PROJECT_VERSION=dev doxygen docs/api/Doxyfile
 PROJECT_NAME           = "swarm-core"
 PROJECT_NUMBER         = $(PROJECT_VERSION)
@@ -20,11 +23,10 @@ WARN_NO_PARAMDOC       = NO
 WARN_AS_ERROR          = NO
 WARN_LOGFILE           = build/api/warnings.log
 INPUT                  = README.md \
-                         core \
-                         ns3
+                         core
 FILE_PATTERNS          = *.h *.hpp
 RECURSIVE              = YES
-EXCLUDE_PATTERNS       = */test/* */tests/* */examples/* */build/*
+EXCLUDE_PATTERNS       = */test/* */tests/* */examples/* */build/* */bench/* */fuzz/*
 USE_MDFILE_AS_MAINPAGE = README.md
 SOURCE_BROWSER         = YES
 GENERATE_HTML          = YES
