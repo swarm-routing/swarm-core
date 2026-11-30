@@ -11,9 +11,56 @@
 | Community & docs | [![Colony Arena: swarm-core](https://img.shields.io/badge/Colony%20Arena-project%20page-orange)](https://swarm-routing.github.io/projects/swarm-core/) [![Open RCAPA](https://img.shields.io/github/issues/swarm-routing/swarm-core/rcapa?label=open%20RCAPA&color=blue)](https://github.com/swarm-routing/swarm-core/blob/main/docs/rcapa/README.md) [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow)](https://www.conventionalcommits.org) |
 <!-- org-sync:end badges -->
 
-swarm-core, layer 1 of the org's hexagonal layout (swarm-routing/.github#672): the pure C++23 ports (`core/swarm-ports.h`: `IClock`, `IRng`, `INeighborProvider`, `ITimerScheduler`, `ILinkState`, `ILinkQuality`, `IEnergy`, `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `core/swarm-link-metric.h`: `ILinkMetric`; the experimental `ILocationProvider`, `core/swarm-location.h`), the little-endian wire helpers (`core/swarm-wire.h`: `WireReader`, `WireWriter`), the 4-byte wire envelope swarm-routingd puts around each protocol message on its socket (`core/swarm-envelope.h`: `envelope_version`, `magic`, `protocol_id`, `flags`; the ids in [`docs/protocol-ids.md`](docs/protocol-ids.md); never in ns-3, [ADR-0006](https://github.com/swarm-routing/.github/blob/main/docs/adr/0006-one-wire-format-rule-and-a-daemon-only-envelope.md), #52) and the header-only protocol contract suite (`core/testbench/swarm-contract-tests.h`: `runProtocolContract`, `ContractSpec`, `ContractResult`). No OS or simulator header. All of it ships in the latest release, `v2.1.1` (2026-11-29, no `core/` change from `v2.1.0`); `v2.1.0` added `IEnergyProvider` with `EnergySnapshot` and `PowerSource`, `ILocationProvider`, the envelope with `docs/protocol-ids.md` and the contract suite, none of which `v2.0.0` has. On `main`, unreleased (for `v2.2.0`): the deterministic `det::exp` and `det::pow` (`core/swarm-det-math.h`, only exactly rounded IEEE operations, no libm: the same bits native and in WebAssembly wherever `FLT_EVAL_METHOD == 0` and the file is built without `-ffast-math` or `-ffp-contract=fast`, as the header states) and the `det::` variants of the selection and evaporation functions in `core/swarm-selection.h`, opt-in beside the unchanged originals (SWC-001, #113). It was extracted with its history from swarm-routing/swarm-adapter-ns3's `core/` (#6).
+swarm-core is layer 1 of the org's hexagonal layout (swarm-routing/.github#672): the pure C++23 ports (`IClock`, `IRng`, `INeighborProvider`, `ITimerScheduler`, the link, energy and location ports) and the primitives (pheromone table, next-hop selection, link metrics, little-endian wire helpers) that every swarm-routing protocol core builds on. It has no OS or simulator header, so a core runs unchanged in ns-3 and in swarm-routingd. Protocol authors use it as the CMake package `swarm::core` or the vcpkg port `swarm-core`, and pass the header-only contract suite it ships.
 
-**Status: `core/` extracted from swarm-routing/swarm-adapter-ns3 with its history (#6); first release `v2.0.0` shipped 2026-11-23 (#10); latest release `v2.1.1`, 2026-11-29 (#106; `core/` as in `v2.1.0`, 2026-11-25, #80). Next major, v3.0.0: the host contract (#62).** The plan is #3 and swarm-routing/.github#672. `core/` builds, tests and installs alone: `cmake -S core -B build/core && cmake --build build/core && ctest --test-dir build/core` (`make test`); consumers add it with `FetchContent` `SOURCE_SUBDIR core` or `find_package(swarm-core CONFIG)` (target `swarm::core`).
+## Status
+
+Latest release `v2.1.1` (2026-11-29, #106; `core/` as in `v2.1.0`, 2026-11-25, #80). The first release, `v2.0.0`, shipped 2026-11-23 (#10) and has none of `IEnergyProvider` with `EnergySnapshot` and `PowerSource`, `ILocationProvider`, the 4-byte envelope or the contract suite, which `v2.1.0` added. On `main`, unreleased (for `v2.2.0`): `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113). Not yet: the host contract, the next major `v3.0.0` (#62). The plan is #3 and swarm-routing/.github#672; the open epics are under [Epics](#epics).
+
+## Quick start
+
+```bash
+git clone https://github.com/swarm-routing/swarm-core.git && cd swarm-core
+make test    # cmake -S core -B build/core, build, then ctest
+```
+
+It prints the ctest summary, `100% tests passed` when everything is green. A consumer adds `core/` with `FetchContent` and `SOURCE_SUBDIR core`, or with `find_package(swarm-core CONFIG)`, and links `swarm::core`; the per-platform steps are in [docs/install.md](docs/install.md), the toolchain and CI in [docs/development.md](docs/development.md).
+
+## How it works
+
+```mermaid
+flowchart TB
+    host["host: ns-3, swarm-routingd"] --> adapter["adapter: implements the ports"]
+    adapter -->|ports| core["protocol core"]
+    core --> prims["swarm-core primitives"]
+```
+
+A protocol's `core/` takes time, randomness, neighbours, timers, link state and energy only through the ports in `core/swarm-ports.h`, so one seed gives one trace on any host (org rule 5). The primitives hold what the protocols share: `PheromoneTable`, `selectNextHop`, `DedupHistory`, `VisitedPath`, `EnergyMetric` and `FuzzyMetric`, the wire helpers in `core/swarm-wire.h`, and the daemon's envelope in `core/swarm-envelope.h` (never in ns-3, [ADR-0006](https://github.com/swarm-routing/.github/blob/main/docs/adr/0006-one-wire-format-rule-and-a-daemon-only-envelope.md), #52).
+
+Every structure that grows is capped (golden rule 7), and a value a host cannot provide reads as NaN or "no evidence", never as a wrong number. In full, with the file and class of each concept: [docs/architecture.md](docs/architecture.md).
+
+## Configuration
+
+swarm-core has no flags or attributes; a first user sets these:
+
+- `PheromoneTable` `capacity`, `DedupHistory` `capacity`, `VisitedPath` `capacity` (no default, `entries` or `hops`): the caps of golden rule 7, given to each constructor.
+- `EnergyMetric` `floor` (default `0.01`, a fraction of the battery): the residual below which a node costs no more.
+- `beta` of `selectNextHop` (no default, none): the exponent of the roulette weights.
+- `SWARM_CORE_SANITIZE`, `SWARM_CORE_FUZZ` (default `OFF`): CMake options for the sanitizer and libFuzzer builds.
+
+Every parameter, its default and where it comes from: [docs/configuration.md](docs/configuration.md).
+
+## Documentation
+
+| Page | What it answers |
+|---|---|
+| [docs/README.md](docs/README.md) | The map of every page. |
+| [docs/architecture.md](docs/architecture.md) | The layers and ports, each class with its file. |
+| [docs/configuration.md](docs/configuration.md) | Every parameter: default, unit, source. |
+| [docs/install.md](docs/install.md) | Installing it, per platform and simulator release. |
+| [docs/api-policy.md](docs/api-policy.md) | The public API, what is experimental, and how versions change. |
+| [Class documentation](https://swarm-routing.github.io/swarm-core/api/) | Every public class, port and function. |
+| [Project page](https://swarm-routing.github.io/projects/swarm-core/) | The project on the org's site. |
 
 ## Protocol contract suite: how a protocol opts in
 
