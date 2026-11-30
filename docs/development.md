@@ -1,13 +1,15 @@
 # Developer guide
 
-swarm-core is planned (swarm-routing/.github#672): no code is here yet, only the
-org's templates and settings. This guide says what runs today; each section
-grows with the code. What it will hold: a C++23 CMake project.
+swarm-core is layer 1 of the org's hexagonal layout (swarm-routing/.github#672):
+`core/`, a C++23 CMake project with no OS or simulator header. This guide says
+how to build, test and check it; what it holds is in
+[architecture.md](architecture.md).
 
 ## Prerequisites
 
-GNU Make, git, Python 3.11 or newer (the org tooling `make check` fetches),
-and Docker for `make shell`. Nothing else until code lands.
+GNU Make, git, CMake 3.20 or newer, a C++23 compiler (CI builds with GCC 13,
+GCC 14 and Clang 18), Python 3.11 or newer (the org tooling `make check`
+fetches), `clang-format` for `make lint`, and Docker for `make shell`.
 
 ## Get the code
 
@@ -20,25 +22,30 @@ No submodules or sibling checkouts are needed.
 
 ## Dependencies
 
-None yet. `make check` fetches swarm-routing/.github's tooling into
-`~/.cache/swarm-routing/dotgithub` (the licence-header gate and org-sync).
+`core/` needs only the C++ standard library. `make check` fetches
+swarm-routing/.github's tooling into `~/.cache/swarm-routing/dotgithub` (the
+licence-header gate and org-sync); `-DSWARM_CORE_BENCH=ON` fetches Google
+Benchmark for the microbenchmarks.
 
 ## Build
 
-Nothing to build yet: `make build` and `make test` say `no CMakeLists.txt yet` until the CMake project exists.
+```bash
+make build   # cmake -S core -B build/core && cmake --build build/core -j
+```
+
+The options (`SWARM_CORE_SANITIZE`, `SWARM_CORE_FUZZ`, ...) are in
+[configuration.md](configuration.md#build).
 
 ## Test
 
-`make check` is the gate today: lint, test, licence headers and the
-org-sync check, as CI runs them.
-
 ```bash
-make check
+make test    # build, then ctest --test-dir build/core
+make check   # lint, test, licence headers and the org-sync check, as CI runs them
 ```
 
 ## Run
 
-Nothing runs yet.
+`core/` is a library; nothing runs on its own. The tests are the executable `swarm_core_tests` under `ctest`, and `-DSWARM_CORE_BENCH=ON` adds `swarm_core_bench`.
 
 ## Docker and dev containers
 
@@ -69,9 +76,10 @@ repos/swarm-routing/swarm-core/rules/branches/main`), applied from
 
 ## Release
 
-Nothing is released yet. A version is cut as
+Releases are cut on the maintainer's request through `release.yml`
+([CHANGELOG.md](../CHANGELOG.md) lists them), as
 [CONTRIBUTING "Cutting a release"](https://github.com/swarm-routing/.github/blob/main/CONTRIBUTING.md#cutting-a-release)
-says, once a `release.yml` and a ladder in `docs/roadmap.md` exist.
+says.
 
 ## Troubleshooting
 

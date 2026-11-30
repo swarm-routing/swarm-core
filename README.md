@@ -34,7 +34,7 @@ FetchContent_MakeAvailable(swarm-core)
 target_link_libraries(my_protocol PRIVATE swarm::core)
 ```
 
-or installs it and uses `find_package(swarm-core CONFIG REQUIRED)` with the same target. More: [docs/install.md](docs/install.md) and [docs/development.md](docs/development.md), both still being rewritten from the org's templates.
+or installs it and uses `find_package(swarm-core CONFIG REQUIRED)` with the same target. More: [docs/install.md](docs/install.md) (vcpkg, an install prefix, `FetchContent`) and [docs/development.md](docs/development.md) (the toolchain and the CI map).
 
 ## How it works
 
