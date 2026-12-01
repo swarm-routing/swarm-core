@@ -21,6 +21,7 @@
 #ifndef SWARM_CORE_WIRE_H
 #define SWARM_CORE_WIRE_H
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -73,6 +74,14 @@ public:
     std::size_t size() const { return out_.size(); }
 
     void append(const std::uint8_t* data, std::size_t n) {
+        // Room first, with the geometric growth insert would use, so the
+        // insert never reallocates: GCC 13 and 14 at -O3 otherwise follow the
+        // small capacities of earlier inserts into its reallocating copy and
+        // report a stringop-overflow / free-nonheap-object that cannot happen
+        // (SWC-002, swarm-routing/swarm-core#120).
+        if (out_.capacity() - out_.size() < n) {
+            out_.reserve(std::max(2 * out_.capacity(), out_.size() + n));
+        }
         out_.insert(out_.end(), data, data + n);
     }
 
