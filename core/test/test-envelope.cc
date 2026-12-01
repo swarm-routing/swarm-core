@@ -100,7 +100,11 @@ void TestEnvelopeEmptyPayload(Checker& c) {
 
 void TestEnvelopeFailsClosed(Checker& c) {
     const Bytes payload{0x04, 0x10, 0x20};
-    const Bytes good = wrap(kProtocolIdAntHocNet, payload);
+    // The reference frame as bytes, so its mutated copies below come from a
+    // vector GCC 14 at -O3 knows is non-empty (SWC-002,
+    // swarm-routing/swarm-core#120); wrap() must produce exactly it.
+    const Bytes good{0x01, 0x53, kProtocolIdAntHocNet, 0x00, 0x04, 0x10, 0x20};
+    c.check(wrap(kProtocolIdAntHocNet, payload) == good, "the reference frame is wrap()'s");
     c.check(readEnvelope(good).has_value(), "the reference frame parses");
 
     auto rejects = [&](Bytes frame, const std::string& what) {
