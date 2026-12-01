@@ -15,7 +15,9 @@ name: Core
 # Native CI (#9): the build and the tests run once per compiler, in parallel
 # (`core (<compiler>)`): GCC 13 and 14 (the toolchains of the ns3-dev images,
 # ubuntu 24.04 and debian 13) and Clang 18 (the runner's, as clang-format-18),
-# each with the strict warnings as errors, then under ASan + UBSan. The job
+# each with the strict warnings as errors, in Debug and in Release (-O3, as a
+# consumer builds the release tarball; SWC-002, swarm-routing/swarm-core#120),
+# then under ASan + UBSan. The job
 # named `core`, the required check, passes only when every leg and
 # `core checks` passed, so a compiler added to the matrix needs no settings
 # change. `fuzz` (required) runs every libFuzzer target in core/fuzz/ for 60 s;
@@ -116,6 +118,18 @@ jobs:
           cmake -S core -B build/debug -DCMAKE_BUILD_TYPE=Debug
           cmake --build build/debug -j "$(nproc)"
           ctest --test-dir build/debug --output-on-failure
+      # -O3, as a consumer building the release tarball on its own gets with
+      # -DCMAKE_BUILD_TYPE=Release (tests and -Werror on): GCC's -O3-only
+      # warnings never showed in the debug builds (SWC-002,
+      # swarm-routing/swarm-core#120).
+      - name: Build and test (Release, -O3, strict warnings)
+        if: steps.changes.outputs.docs-only != 'true'
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S core -B build/release -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/release -j "$(nproc)"
+          ctest --test-dir build/release --output-on-failure
       - name: Build and test (ASan + UBSan)
         if: steps.changes.outputs.docs-only != 'true'
         env:
