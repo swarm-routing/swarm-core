@@ -17,7 +17,7 @@ authors:
   - family-names: Joppi
     given-names: Daniel Henrique
     orcid: "https://orcid.org/0009-0009-6436-8174"
-version: "2.2.1"
+version: "2.3.0"
 license:
   - MIT
   - GPL-2.0-only

@@ -1,3 +1,9 @@
+## v2.3.0 (2026-12-02)
+
+### Feat
+
+- **core**: an experimental location service port for other nodes' positions (#128)
+
 ## v2.2.1 (2026-12-01)
 
 ### Fix
