@@ -398,7 +398,9 @@ core var swarm::core::testbench::EventQueue::kDefaultMaxPending (public constexp
 core var swarm::core::testbench::Rng::kChannelStream (public constexpr static): const std::uint64_t = ~0ull
 experimental core class swarm::core::FuzzyMetric : public ILinkMetric
 experimental core class swarm::core::ILocationProvider
+experimental core class swarm::core::ILocationService
 experimental core class swarm::core::NullLocationProvider final : public ILocationProvider
+experimental core class swarm::core::NullLocationService final : public ILocationService
 experimental core enum class swarm::core::FuzzyTerm : std::size_t
 experimental core enumerator swarm::core::FuzzyTerm::High = 2
 experimental core enumerator swarm::core::FuzzyTerm::Low = 0
@@ -416,6 +418,7 @@ experimental core field swarm::core::GeoPose::velocity (public): std::optional<V
 experimental core field swarm::core::Vec3::x (public): double = 0.0
 experimental core field swarm::core::Vec3::y (public): double = 0.0
 experimental core field swarm::core::Vec3::z (public): double = 0.0
+experimental core field swarm::core::testbench::ContractProviders::locationService (public): const ILocationService * = nullptr
 experimental core function swarm::core::FuzzyMemberships::operator[] public: double (FuzzyTerm) const
 experimental core function swarm::core::FuzzyMetric::FuzzyMetric public explicit: void (const FuzzyMetricParams &) [defaults 0={}]
 experimental core function swarm::core::FuzzyMetric::params public: const FuzzyMetricParams &() const
@@ -423,7 +426,10 @@ experimental core function swarm::core::FuzzyMetric::pheromone public: double (c
 experimental core function swarm::core::FuzzyMetric::quality public: double (const LinkObservation &) const
 experimental core function swarm::core::ILocationProvider::pose public virtual: std::optional<GeoPose> () const = 0
 experimental core function swarm::core::ILocationProvider::~ILocationProvider public virtual constexpr: void () noexcept = default
+experimental core function swarm::core::ILocationService::lookup public virtual: std::optional<GeoPose> (NodeAddress) const = 0
+experimental core function swarm::core::ILocationService::~ILocationService public virtual constexpr: void () noexcept = default
 experimental core function swarm::core::NullLocationProvider::pose public: std::optional<GeoPose> () const
+experimental core function swarm::core::NullLocationService::lookup public: std::optional<GeoPose> (NodeAddress) const
 experimental core function swarm::core::fuzzyMemberships: FuzzyMemberships (double, double, double)
 experimental core struct swarm::core::FuzzyMemberships
 experimental core struct swarm::core::FuzzyMetricParams

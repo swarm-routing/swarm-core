@@ -112,4 +112,30 @@ void TestLocationProvider(Checker& c) {
     c.check(!nullPort.pose().has_value(), "null provider: empty");
 }
 
+void TestLocationService(Checker& c) {
+    // A host's service that knows node 7 only.
+    struct Service : ILocationService {
+        std::optional<GeoPose> lookup(NodeAddress node) const override {
+            if (node != 7) return std::nullopt;
+            GeoPose p;
+            p.position = {100.0, 20.0, 0.0};
+            return p;
+        }
+    } host;
+    const ILocationService& port = host;
+    const auto known = port.lookup(7);
+    c.check(known.has_value() && known->position.x == 100.0 && known->position.y == 20.0 &&
+                !known->velocity.has_value(),
+            "known node: its pose, velocity absent");
+    c.check(!port.lookup(8).has_value(), "unknown node: empty");
+    c.check(!port.lookup(kInvalidAddress).has_value(), "invalid address: empty");
+
+    // The null service: never knows a position.
+    const NullLocationService null;
+    const ILocationService& nullPort = null;
+    c.check(!nullPort.lookup(0).has_value() && !nullPort.lookup(7).has_value() &&
+                !nullPort.lookup(kInvalidAddress).has_value(),
+            "null service: empty for every node");
+}
+
 }  // namespace swarm::core::test

@@ -104,7 +104,8 @@ BREAKING_FOOTER = re.compile(r"^BREAKING[ -]CHANGE:", re.M)
 EXPERIMENTAL_MARK = "experimental "
 EXPERIMENTAL = re.compile(
     r"^(swarm::core::(Fuzzy\w*|fuzzyMemberships|kFuzzyTerms"
-    r"|Vec3|GeoPose|ILocationProvider|NullLocationProvider)"
+    r"|Vec3|GeoPose|ILocationProvider|NullLocationProvider"
+    r"|ILocationService|NullLocationService|testbench::ContractProviders::locationService)"
     r"|ns3::IslLinkMonitor"
     r"|ns3::SwarmRoutingBase::(IslHelloSuppression|BeaconSuppressed|IsLinkStateNeighbor|OnLinkUp))"
     r"(::|$)"
