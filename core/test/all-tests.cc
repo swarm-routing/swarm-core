@@ -11,7 +11,7 @@ namespace swarm::core::test {
 
 namespace {
 
-constexpr std::array<NamedTest, 48> kTests{{
+constexpr std::array<NamedTest, 49> kTests{{
     {"wire: roundtrip of every field", TestWireRoundtrip},
     {"wire: the reader fails closed", TestWireFailsClosed},
     {"wire: seeded fuzz (fails or round-trips to itself)", TestWireFuzz},
@@ -48,6 +48,8 @@ constexpr std::array<NamedTest, 48> kTests{{
     {"energy metric: hop cost, floor, AntHocNet's bits", TestEnergyMetric},
     {"energy provider: snapshot, power source, mains fallback, null", TestEnergyProvider},
     {"location provider (experimental): pose, optional velocity, null", TestLocationProvider},
+    {"location service (experimental): lookup by address, empty when unknown, null",
+     TestLocationService},
     {"fuzzy metric: memberships at their breakpoints", TestFuzzyMemberships},
     {"fuzzy metric: every rule, interpolation, unknowns, validation", TestFuzzyMetric},
     {"timer port: cancellable, additive", TestTimerPortDefaults},

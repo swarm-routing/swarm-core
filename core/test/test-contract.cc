@@ -29,7 +29,15 @@ struct FloodMsg {
 };
 
 /// How a toy node breaks the contract, for the negative tests.
-enum class Flaw { None, SharedState, SharedPayload, ForwardsZeroHop, ForwardsSelfLoop, PricesNaN };
+enum class Flaw {
+    None,
+    SharedState,
+    SharedPayload,
+    ForwardsZeroHop,
+    ForwardsSelfLoop,
+    PricesNaN,
+    DropsUnlocated
+};
 
 /// The flaw of shared-state nodes leaks between runs, like a static in a core.
 std::uint32_t gSharedCounter = 0;
@@ -63,6 +71,10 @@ public:
         const double energy =
             prov_.energy != nullptr ? prov_.energy->residualEnergyFraction() : std::nan("");
         if (!std::isnan(energy) && energy < 0.1) return;
+        // An unknown destination position is no evidence either.
+        if (flaw_ == Flaw::DropsUnlocated && prov_.locationService != nullptr &&
+            !prov_.locationService->lookup(m.dest).has_value())
+            return;
         const int queued =
             prov_.linkState != nullptr ? prov_.linkState->macQueueLength(kInvalidAddress) : 0;
         FloodMsg fwd = m;
@@ -169,6 +181,9 @@ void TestContractCatchesBrokenCores(Checker& c) {
             "forwarding a message back at its origin fails the self-loop comparison alone");
     c.check(!tb::checkNullAndUnavailableProvidersAreSafe(spec(Flaw::PricesNaN)).ok(),
             "reading NaN as a bad link fails NullAndUnavailableProvidersAreSafe");
+    c.check(!tb::checkNullAndUnavailableProvidersAreSafe(spec(Flaw::DropsUnlocated)).ok(),
+            "dropping for an unknown destination position fails "
+            "NullAndUnavailableProvidersAreSafe");
 
     auto noTtl = spec(Flaw::None);
     noTtl.hopLimited = {};

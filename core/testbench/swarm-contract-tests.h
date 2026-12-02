@@ -47,6 +47,7 @@
 #ifndef SWARM_CORE_CONTRACT_TESTS_H
 #define SWARM_CORE_CONTRACT_TESTS_H
 
+#include "../swarm-location.h"
 #include "../swarm-observer.h"
 #include "../swarm-ports.h"
 #include "../swarm-types.h"
@@ -74,6 +75,8 @@ struct ContractProviders {
     const ILinkQuality* linkQuality = nullptr;
     const IEnergy* energy = nullptr;
     IRouterObserver* observer = nullptr;
+    /// Experimental, as ILocationService (docs/api-policy.md "Experimental").
+    const ILocationService* locationService = nullptr;
 };
 
 // --- what a protocol supplies -----------------------------------------------------
@@ -251,7 +254,8 @@ template <typename Msg> ContractResult checkDeterministicExecution(const Contrac
 
 /// The core runs with every optional port null, and with every port present
 /// but without a sample (a link state with empty queues and no service time,
-/// a link quality and an energy port that read NaN, a no-op IRouterObserver);
+/// a link quality and an energy port that read NaN, a no-op IRouterObserver,
+/// a location service that knows no position);
 /// "no evidence" must not change a decision, so both runs give one trace.
 template <typename Msg>
 ContractResult checkNullAndUnavailableProvidersAreSafe(const ContractSpec<Msg>& spec) {
@@ -280,7 +284,9 @@ ContractResult checkNullAndUnavailableProvidersAreSafe(const ContractSpec<Msg>& 
     const UnavailableLinkQuality linkQuality{};
     const UnavailableEnergy energy{};
     IRouterObserver observer;
-    const ContractProviders unavailable{&linkState, &linkQuality, &energy, &observer};
+    const NullLocationService locationService{};
+    const ContractProviders unavailable{&linkState, &linkQuality, &energy, &observer,
+                                        &locationService};
     const detail::RunOutcome un = detail::runOnce(spec, spec.seed, unavailable);
     detail::append(r.failures, un.failures, "unavailable providers: ");
 
