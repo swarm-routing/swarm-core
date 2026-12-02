@@ -6,12 +6,12 @@
 |---|---|
 | ID | SWC-002 |
 | RCAPA ticket | [swarm-routing/swarm-core#120](https://github.com/swarm-routing/swarm-core/issues/120): `[rcapa] SWC-002 swarm-core v2.2.0's own tests fail to build on GCC 13.3: -Werror=stringop-overflow in test/test-wire.cc` |
-| Status | fixed on `main` (`35db884`); open on the ticket until a release carries the fix and the consumer that found it builds on it with tests on |
-| Releases | fails: v2.0.0, v2.1.0, v2.1.1, v2.2.0 (GitHub release tarball, Zenodo concept DOI [10.5281/zenodo.24476619](https://doi.org/10.5281/zenodo.24476619), the vcpkg port `swarm-core`); last good: none, every release has the code; introduced by commit `bf289ba` (swarm-routing/swarm-adapter-ns3#97, imported with `core/`'s history) |
+| Status | closed: fixed in v2.2.1 (DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564)); the reproducer fails on v2.2.0 and passes on v2.2.1 on GCC 13.3 and 14.2, and the consumer that found it builds v2.2.1 with its tests on |
+| Releases | fails: v2.0.0, v2.1.0, v2.1.1, v2.2.0 (GitHub release tarball, Zenodo concept DOI [10.5281/zenodo.24476619](https://doi.org/10.5281/zenodo.24476619), the vcpkg port `swarm-core`); last good: none, every release has the code, so there is no good release before `bf289ba` and the reproducer's passing side is the fix release, v2.2.1; introduced by commit `bf289ba` (swarm-routing/swarm-adapter-ns3#97, imported with `core/`'s history) |
 | Found | 2026-11-30, by the worker writing BeeSensor's install guide ([swarm-routing/BeeSensor#53](https://github.com/swarm-routing/BeeSensor/issues/53), [swarm-routing/BeeSensor#84](https://github.com/swarm-routing/BeeSensor/pull/84)) |
-| Last checked | 2026-12-01 (all four release tarballs, checked against their `SHA256SUMS`, rebuilt on GCC 13.3 in four build types; `main` and the fix on GCC 13.3, GCC 14.2 and Clang 18) |
+| Last checked | 2026-12-02 (the v2.2.0 and v2.2.1 tarballs, Release with tests on, GCC 13.3 and 14.2); 2026-12-01 (all four earlier release tarballs, checked against their `SHA256SUMS`, rebuilt on GCC 13.3 in four build types; `main` and the fix on GCC 13.3, GCC 14.2 and Clang 18) |
 | Impact | anyone who builds swarm-core on its own (`cmake -S core`, so tests and `-Werror` on) with `-DCMAKE_BUILD_TYPE=Release` on GCC 13 or 14: the build stops in the tests. Consumer code that writes through a `WireWriter` (or calls `writeEnvelope`) and compiles itself at `-O3` with `-Werror` hits the same warnings in its own files. Nothing compiled wrong: the warnings are false positives, the library built and the tests pass under ASan + UBSan. No published number moves |
-| Fixed in | [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123) (`35db884`); release: not yet (cut on the maintainer's request) |
+| Fixed in | [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123) (`35db884`); release: v2.2.1 (tag commit `0cdb853`, 2026-12-01), DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564) (read from Zenodo) |
 
 `WireWriter::append` appends each field with `vector::insert`. At `-O3`, GCC
 13 and 14 inline a whole frame's worth of these inserts into one function,
@@ -109,7 +109,14 @@ gmake[2]: *** [CMakeFiles/swarm_core_tests.dir/build.make:244: CMakeFiles/swarm_
 - Actual, Clang 18: every build type passes.
 - Actual, the reduced TU: fails on g++-13 and g++-14 at `-O3`, clean at `-O2`. With v2.0.0's predecessor header, `swarm-wire.h` at `9173fcd`, it is clean at `-O3` on both.
 - In CI: the preventive leg alone, run [46592653642](https://github.com/swarm-routing/swarm-core/actions/runs/46592653642), fails `core (gcc-13)` and `core (gcc-14)` in its Release step with the same diagnostics, and passes `core (clang-18)`.
-- Logged on the ticket: [reproduce](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303041823), [source](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303171116), [fix](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303255560).
+- Verified against the failing release and the fix release (2026-12-02): no release before `bf289ba` is good (Releases above), so the reproducer runs on v2.2.0 (fails) and v2.2.1 (passes), each from its release tarball, checked `OK` against `SHA256SUMS` (v2.2.1 `48efafb6a335607716643386d37b5bbdc628211fd9abcd8010b31b1148ce87f9`), `-DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=ON`, CMake 3.28.3:
+
+| Compiler | v2.2.0 (`c54cbbcd97b8`) | v2.2.1 (`0cdb853111fb`) |
+|----------|-------------------------|-------------------------|
+| `g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` | build fails: `-Werror=stringop-overflow` (`stl_algobase.h:437:30`, `test-wire.cc`) | builds clean; ctest `100% tests passed, 0 tests failed out of 1` |
+| `g++-14 (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0` | build fails: `-Werror=free-nonheap-object` (`writeEnvelope`), `-Werror=null-dereference` (`test-envelope.cc:116`, `:125`) | builds clean; ctest `100% tests passed, 0 tests failed out of 1` |
+
+- Logged on the ticket: [verified on v2.2.0 and v2.2.1](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7330610867), [release and consumer](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7330612180), [reproduce](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303041823), [source](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303171116), [fix](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303255560).
 
 ## Root cause: five whys
 
@@ -175,8 +182,8 @@ classDiagram
 | `WireWriter::append` makes room first, `reserve(max(2 * capacity, size + n))` (the growth `insert` itself uses), then inserts. The insert never reallocates, so GCC no longer follows earlier capacities into a reallocating copy. Bytes written, the growth and `reserve()`'s one-allocation contract are unchanged. The cost is one capacity comparison per field; `BM_WireEncode` (`core/bench/`) was not run, because the session could not download Google Benchmark (HTTP 403). This fixes consumer code as well as our tests. No pragma: a suppression needs a cited GCC bug, and none could be read | `core/swarm-wire.h`, [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123) (`46fd302`, squashed as `35db884`) | done |
 | `TestEnvelopeFailsClosed` spells out its reference frame (`01 53 01 00 04 10 20`) and checks `wrap()` against it. Its mutated copies then start from a vector GCC 14 knows is non-empty (the null-dereference warnings), and the exact frame is now pinned | `core/test/test-envelope.cc`, [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123) | done |
 | Tried and not taken: `resize` + `memcpy`/`copy_n` in `append` (GCC 13 at `-O3` then reports array-bounds and stringop-overflow on `resize`'s memset); `[[gnu::noinline]]` on `append` (a call per field, and the envelope test still fails); a `reserve` in the test only (GCC 14 still fails inside `writeEnvelope`, and consumer code keeps the defect) | [fix step](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7303255560) | recorded |
-| A release that carries the fix (a patch, `core/` source only), cut on the maintainer's request | [swarm-routing/swarm-core#120](https://github.com/swarm-routing/swarm-core/issues/120) | open: keeps the ticket open |
-| The consumer that found it builds swarm-core with its tests on, on that release, and drops `-DSWARM_CORE_TESTS=OFF` from its guide | [swarm-routing/BeeSensor#53](https://github.com/swarm-routing/BeeSensor/issues/53) | open, after the release |
+| A release that carries the fix (a patch, `core/` source only), cut on the maintainer's request | v2.2.1 (tag commit `0cdb853`), DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564) | done |
+| The consumer that found it builds swarm-core with its tests on, on that release, and drops `-DSWARM_CORE_TESTS=OFF` from its guide | [swarm-routing/BeeSensor#86](https://github.com/swarm-routing/BeeSensor/issues/86) ([evidence](https://github.com/swarm-routing/BeeSensor/issues/86#issuecomment-7330465169): the v2.2.1 tarball, SHA256 `OK`, Release, tests on, GCC 13.3.0 and 14.2.0: build exit 0, 0 warnings, ctest 100% passed; BeeSensor's `core/` green against the installed package), [swarm-routing/BeeSensor#87](https://github.com/swarm-routing/BeeSensor/pull/87) (`9585dfa`, 15 checks passed) | done |
 
 ## Preventive actions
 
@@ -194,10 +201,14 @@ classDiagram
 | 2026-11-30 | found while writing BeeSensor's install guide ([swarm-routing/BeeSensor#84](https://github.com/swarm-routing/BeeSensor/pull/84), worked around with `-DSWARM_CORE_TESTS=OFF`); RCAPA ticket [swarm-routing/swarm-core#120](https://github.com/swarm-routing/swarm-core/issues/120) opened |
 | 2026-12-01 | maintainer decision: start the RCAPA now ([comment](https://github.com/swarm-routing/swarm-core/issues/120#issuecomment-7302863022)); reproduced on every release, root cause and fix logged on the ticket |
 | 2026-12-01 | [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123): the Release leg (red on GCC 13 and 14 alone), then the fix; merged as `35db884` |
+| 2026-12-01 | v2.2.1 released with the fix (`0cdb853`), DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564) |
+| 2026-12-02 | BeeSensor builds v2.2.1 with its tests on, GCC 13.3 and 14.2 ([swarm-routing/BeeSensor#86](https://github.com/swarm-routing/BeeSensor/issues/86)); its guide drops `-DSWARM_CORE_TESTS=OFF` ([swarm-routing/BeeSensor#87](https://github.com/swarm-routing/BeeSensor/pull/87), `9585dfa`) |
+| 2026-12-02 | reproducer verified: fails on v2.2.0, passes on v2.2.1, GCC 13.3 and 14.2; ticket closed |
 
 ## Links
 
 - RCAPA ticket: [swarm-routing/swarm-core#120](https://github.com/swarm-routing/swarm-core/issues/120)
 - Finding: [swarm-routing/BeeSensor#53](https://github.com/swarm-routing/BeeSensor/issues/53), [swarm-routing/BeeSensor#84](https://github.com/swarm-routing/BeeSensor/pull/84)
+- Release: v2.2.1, DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564); consumer: [swarm-routing/BeeSensor#86](https://github.com/swarm-routing/BeeSensor/issues/86), [swarm-routing/BeeSensor#87](https://github.com/swarm-routing/BeeSensor/pull/87)
 - Corrective and preventive action: [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123), the red run [46592653642](https://github.com/swarm-routing/swarm-core/actions/runs/46592653642)
 - The code: [`core/swarm-wire.h`](../../core/swarm-wire.h), [`core/test/test-envelope.cc`](../../core/test/test-envelope.cc), [`.github/workflows/core.yml`](../../.github/workflows/core.yml)
