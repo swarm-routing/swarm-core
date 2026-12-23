@@ -40,7 +40,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@a7f7daa208abd98ad089726a3713ccd6b99a3ddf # main@2026-12-23
+      - uses: swarm-routing/.github/.github/actions/changes@53b34fae4d2a278597b85bcd8e8c1a1357dc7a09 # main@2026-12-23
         id: changes
         timeout-minutes: 2
         with:
