@@ -321,7 +321,7 @@ ContractResult checkZeroTtlAndSelfLoopPacketsAreDropped(const ContractSpec<Msg>&
     const ContractProviders none{};
     const Time when = spec.injectAt >= 0.0 ? spec.injectAt : spec.duration / 2.0;
     const NodeAddress dest = static_cast<NodeAddress>(spec.topology.size() - 1);
-    auto handTo = [when](NodeAddress at, NodeAddress from, Msg msg) {
+    auto handTo = [when](NodeAddress at, NodeAddress from, const Msg& msg) {
         return [when, at, from, msg](Network<Msg>& net) {
             net.at(when, [&net, at, from, msg]() { net.node(at).receive(from, msg); });
         };
