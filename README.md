@@ -20,7 +20,7 @@ Latest release `v2.3.0` (2026-12-03, [CHANGELOG.md](CHANGELOG.md)). Each port, a
 | Release | First ships |
 |---|---|
 | `v2.0.0` (2026-11-23, #10) | `IClock`, `IRng`, `INeighborProvider`, `ITimerScheduler`, `ILinkState`, `ILinkQuality`, `ILinkMetric`, `IEnergy`, `IRouterObserver` |
-| `v2.1.0` (2026-11-25, #80) | `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `ILocationProvider`, experimental; the 4-byte envelope; the contract suite |
+| `v2.1.0` (2026-11-25, #80) | `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `ILocationProvider`, experimental until #73; the 4-byte envelope; the contract suite |
 | `v2.2.0` (2026-11-29, #116) | no port; `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113) |
 | `v2.3.0` (2026-12-03, #131) | `ILocationService`, experimental: another node's position (#127) |
 
