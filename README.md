@@ -15,7 +15,16 @@ swarm-core is layer 1 of the org's hexagonal layout (swarm-routing/.github#672):
 
 ## Status
 
-Latest release `v2.2.0` (2026-11-29, [CHANGELOG.md](CHANGELOG.md)): it added `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113). `v2.1.1` (2026-11-29) did not change `core/` from `v2.1.0` (2026-11-25, #80), which added `IEnergyProvider` with `EnergySnapshot` and `PowerSource`, `ILocationProvider`, the 4-byte envelope and the contract suite; none of these is in the first release, `v2.0.0` (2026-11-23, #10). Not yet: the host contract, the next major `v3.0.0` (#62). The plan is #3 and swarm-routing/.github#672; the open epics are under [Epics](#epics).
+Latest release `v2.3.0` (2026-12-03, [CHANGELOG.md](CHANGELOG.md)). Each port, and each other piece added since the first release, first ships in:
+
+| Release | First ships |
+|---|---|
+| `v2.0.0` (2026-11-23, #10) | `IClock`, `IRng`, `INeighborProvider`, `ITimerScheduler`, `ILinkState`, `ILinkQuality`, `ILinkMetric`, `IEnergy`, `IRouterObserver` |
+| `v2.1.0` (2026-11-25, #80) | `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `ILocationProvider`, experimental; the 4-byte envelope; the contract suite |
+| `v2.2.0` (2026-11-29, #116) | no port; `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113) |
+| `v2.3.0` (2026-12-03, #131) | `ILocationService`, experimental: another node's position (#127) |
+
+`v2.1.1` (2026-11-29) did not change `core/`; `v2.2.1` (2026-12-01) fixed the `-O3` build on GCC 13 and 14 (SWC-002, #120). An experimental port is outside the SemVer promise ([docs/api-policy.md](docs/api-policy.md#experimental)). Not yet: the host contract, the next major `v3.0.0` (#62). The plan is #3 and swarm-routing/.github#672; the open epics are under [Epics](#epics).
 
 ## Quick start
 
@@ -29,7 +38,7 @@ It prints the ctest summary, `100% tests passed` when everything is green. It ne
 ```cmake
 include(FetchContent)
 FetchContent_Declare(swarm-core GIT_REPOSITORY https://github.com/swarm-routing/swarm-core.git
-                     GIT_TAG v2.2.0 SOURCE_SUBDIR core)
+                     GIT_TAG v2.3.0 SOURCE_SUBDIR core)
 FetchContent_MakeAvailable(swarm-core)
 target_link_libraries(my_protocol PRIVATE swarm::core)
 ```
