@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -327,8 +328,9 @@ template <typename W> void writeField(W& w, int kind, std::uint64_t v) {
 
 void TestWireWriterCorpus(Checker& c) {
     // A seeded corpus of 500 frames of up to 24 random fields each: the vector
-    // writer (with and without reserve) and the fixed writer produce the
-    // reference writer's bytes, and the reader reads every field back.
+    // writer (with and without reserve), the fixed writer and the span writer
+    // produce the reference writer's bytes, and the reader reads every field
+    // back.
     SeededRng rng(46);
     for (int frame = 0; frame < 500; ++frame) {
         const int fields = static_cast<int>(rng.next() % 25);
@@ -344,11 +346,14 @@ void TestWireWriterCorpus(Checker& c) {
         WireWriter qw(reserved);
         qw.reserve(24 * 8);
         FixedWireWriter<24 * 8> fw;
+        Bytes larger(24 * 8 + 1, 0xEE);
+        SpanWireWriter sw(larger);
         for (const auto& [kind, v] : spec) {
             writeField(rw, kind, v);
             writeField(pw, kind, v);
             writeField(qw, kind, v);
             writeField(fw, kind, v);
+            writeField(sw, kind, v);
         }
         c.check(plain == ref, "vector writer = reference");
         c.check(reserved.size() == ref.size() + 1 && reserved[0] == 0xEE &&
@@ -356,6 +361,15 @@ void TestWireWriterCorpus(Checker& c) {
                 "reserve changes no byte");
         c.check(fw.ok() && Bytes(fw.bytes().begin(), fw.bytes().end()) == ref,
                 "fixed writer = reference");
+        Bytes expected = ref;
+        expected.resize(larger.size(), 0xEE);
+        c.check(sw.ok() && sw.size() == ref.size() && larger == expected,
+                "span writer = reference, and nothing past size() is touched");
+        Bytes exact(ref.size());
+        SpanWireWriter ew(exact);
+        for (const auto& [kind, v] : spec)
+            writeField(ew, kind, v);
+        c.check(ew.ok() && exact == ref, "a span of the frame's own size is enough");
 
         WireReader r(ref);
         bool same = true;
@@ -399,6 +413,22 @@ void TestWireWriterCorpus(Checker& c) {
     small.u8(9);
     c.check(!small.ok() && small.size() == 4, "and the writer stays failed");
     c.check(small.bytes()[0] == 0x01 && small.bytes()[3] == 0x04, "little-endian");
+
+    // So does the span writer, and the refused fields leave the bytes alone.
+    Bytes five(5, 0xEE);
+    SpanWireWriter span(five);
+    span.u32(0x04030201u);
+    c.check(span.ok() && span.size() == 4, "span: fits");
+    span.u16(7);
+    c.check(!span.ok() && span.size() == 4, "span: a field past the end is refused");
+    span.u8(9);
+    c.check(!span.ok() && span.size() == 4, "span: a smaller field after it is refused too");
+    c.check(five == Bytes({0x01, 0x02, 0x03, 0x04, 0xEE}), "span: refused fields write nothing");
+    SpanWireWriter empty(std::span<std::uint8_t>{});
+    empty.append(nullptr, 0);
+    c.check(empty.ok() && empty.size() == 0, "span: nothing fits in an empty span");
+    empty.u8(1);
+    c.check(!empty.ok() && empty.size() == 0, "span: a byte does not");
 }
 
 void TestTimerPortDefaults(Checker& c) {

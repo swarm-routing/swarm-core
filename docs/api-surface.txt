@@ -25,6 +25,7 @@ core class swarm::core::IRouterObserver
 core class swarm::core::ITimerScheduler
 core class swarm::core::NullEnergyProvider final : public IEnergyProvider
 core class swarm::core::PheromoneTable
+core class swarm::core::SpanWireWriter : public WireFields<SpanWireWriter>
 core class swarm::core::VisitedPath
 core class swarm::core::WireReader
 core class swarm::core::WireWriter : public WireFields<WireWriter>
@@ -211,6 +212,10 @@ core function swarm::core::RouteDecision::unicast public static: RouteDecision<M
 core function swarm::core::RouterStats::decisions public: std::uint64_t (RouteAction) const
 core function swarm::core::RouterStats::merge public: void (const RouterStats &)
 core function swarm::core::RouterStats::operator== public: bool (const RouterStats &) const = default
+core function swarm::core::SpanWireWriter::SpanWireWriter public explicit: void (std::span<std::uint8_t>)
+core function swarm::core::SpanWireWriter::append public: void (const std::uint8_t *, std::size_t)
+core function swarm::core::SpanWireWriter::ok public: bool () const
+core function swarm::core::SpanWireWriter::size public: std::size_t () const
 core function swarm::core::VisitedPath::VisitedPath public explicit: void (std::size_t)
 core function swarm::core::VisitedPath::back public: Hop () const
 core function swarm::core::VisitedPath::begin public: std::span<const Hop>::iterator () const
