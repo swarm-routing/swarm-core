@@ -124,6 +124,13 @@ private:
 /// Writes little-endian fields into the caller's bytes: no allocation, for a
 /// frame whose size is known at run time (swarm-routing/swarm-adapter-ns3#157).
 /// A field that does not fit is not written, and ok() turns false for good.
+///
+/// A 1,025-byte frame of 250 fields costs about 2 times a raw unchecked cursor
+/// (1.6 to 2.1 with GCC 13 -O2 and Clang 18, 2.5 with GCC 13 -O3; a reserved
+/// WireWriter costs 13 to 29 times; core/bench/, BM_KiloEncode*). Write the
+/// fields where the writer is made, or in a function that is inlined there:
+/// passed by reference to a call, it reloads its cursor after every field, and
+/// GCC 13 measured about 3 times.
 class SpanWireWriter : public WireFields<SpanWireWriter> {
 public:
     /// Writes from the start of `out`, which must outlive the writer.
