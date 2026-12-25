@@ -81,12 +81,13 @@ with no test framework: a plain executable under `ctest`.
 | Check | What it asserts |
 |---|---|
 | `DeterministicExecution` | two runs with one seed give the same trace and digest; another seed gives another digest (org rule 5) |
-| `NullAndUnavailableProvidersAreSafe` | the core runs with every optional port null, and with every port present but without a sample (NaN, no queue, a no-op observer); both runs give one trace |
+| `NullAndUnavailableProvidersAreSafe` | the core runs with every optional port null, and with every port present but without a sample (NaN, no queue, an unknown power source, no position, a no-op observer); both runs give one trace |
 | `ZeroTtlAndSelfLoopPacketsAreDropped` | only when the protocol's messages carry a hop limit: a message with hop limit 0, and one back at its origin, change nothing on the air (a live message, the control case, must) |
 
 A protocol supplies only its testbench adapter, `INodeAdapter<Msg>`, built
 with the optional ports in `ContractProviders` (`linkState`, `linkQuality`,
-`energy`, `observer`; null means "no such port"), and adds one test:
+`energy`, `observer`, `locationService`, `energyProvider`, `locationProvider`;
+null means "no such port"), and adds one test:
 
 ```cpp
 // core/test/test-contract.cc of the protocol; link swarm::core, add_test it.
@@ -111,9 +112,9 @@ int main() {
 
 The scene must put traffic on the air, or the checks fail as proving
 nothing. Each check is also callable alone (`checkDeterministicExecution`, ...)
-and returns its failures. A port added to `ContractProviders` later (`IEnergyProvider` or
-`ILocationProvider`, #7) becomes one more pointer there, null by default, so
-an adapter written today keeps compiling.
+and returns its failures. A port added to `ContractProviders` later becomes
+one more pointer there, null by default, so an adapter written today keeps
+compiling.
 `core/test/test-contract.cc` is the reference: a toy hop-limited flood that
 passes, and broken variants each check catches.
 

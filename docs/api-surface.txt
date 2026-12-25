@@ -89,6 +89,7 @@ core field swarm::core::RouterStats::stateEntries (public): std::uint32_t = 0
 core field swarm::core::WeightedHop::node (public): NodeAddress = kInvalidAddress
 core field swarm::core::WeightedHop::weight (public): double = 0.0
 core field swarm::core::testbench::ContractProviders::energy (public): const IEnergy * = nullptr
+core field swarm::core::testbench::ContractProviders::energyProvider (public): const IEnergyProvider * = nullptr
 core field swarm::core::testbench::ContractProviders::linkQuality (public): const ILinkQuality * = nullptr
 core field swarm::core::testbench::ContractProviders::linkState (public): const ILinkState * = nullptr
 core field swarm::core::testbench::ContractProviders::observer (public): IRouterObserver * = nullptr
@@ -418,6 +419,7 @@ experimental core field swarm::core::GeoPose::velocity (public): std::optional<V
 experimental core field swarm::core::Vec3::x (public): double = 0.0
 experimental core field swarm::core::Vec3::y (public): double = 0.0
 experimental core field swarm::core::Vec3::z (public): double = 0.0
+experimental core field swarm::core::testbench::ContractProviders::locationProvider (public): const ILocationProvider * = nullptr
 experimental core field swarm::core::testbench::ContractProviders::locationService (public): const ILocationService * = nullptr
 experimental core function swarm::core::FuzzyMemberships::operator[] public: double (FuzzyTerm) const
 experimental core function swarm::core::FuzzyMetric::FuzzyMetric public explicit: void (const FuzzyMetricParams &) [defaults 0={}]

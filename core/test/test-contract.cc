@@ -5,7 +5,7 @@
 // against a toy protocol written for this test: a hop-limited flood with
 // jittered rebroadcasts (so the seed reaches the air), duplicate suppression
 // in a bounded DedupHistory, and the optional ports read through null-checked
-// pointers. Every check passes on it; three broken variants show each check
+// pointers. Every check passes on it; the broken variants show each check
 // fails when its rule is broken.
 #include "../swarm-dedup-history.h"
 #include "../testbench/swarm-contract-tests.h"
@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace swarm::core::test {
 
@@ -36,7 +37,9 @@ enum class Flaw {
     ForwardsZeroHop,
     ForwardsSelfLoop,
     PricesNaN,
-    DropsUnlocated
+    DropsUnlocated,
+    UnknownPowerIsEmpty,
+    UnknownPoseIsOrigin
 };
 
 /// The flaw of shared-state nodes leaks between runs, like a static in a core.
@@ -75,6 +78,19 @@ public:
         if (flaw_ == Flaw::DropsUnlocated && prov_.locationService != nullptr &&
             !prov_.locationService->lookup(m.dest).has_value())
             return;
+        // Nor is an unknown power source: its residual fraction is NaN.
+        if (prov_.energyProvider != nullptr) {
+            double left = prov_.energyProvider->snapshot().residualFraction();
+            if (flaw_ == Flaw::UnknownPowerIsEmpty && std::isnan(left)) left = 0.0;
+            if (left < 0.1) return;
+        }
+        // Nor an unknown pose: only a node known to be at x < 1 m stays
+        // silent, which one read as zeros would be.
+        if (prov_.locationProvider != nullptr) {
+            std::optional<GeoPose> pose = prov_.locationProvider->pose();
+            if (flaw_ == Flaw::UnknownPoseIsOrigin && !pose) pose = GeoPose{};
+            if (pose && pose->position.x < 1.0) return;
+        }
         const int queued =
             prov_.linkState != nullptr ? prov_.linkState->macQueueLength(kInvalidAddress) : 0;
         FloodMsg fwd = m;
@@ -184,6 +200,11 @@ void TestContractCatchesBrokenCores(Checker& c) {
     c.check(!tb::checkNullAndUnavailableProvidersAreSafe(spec(Flaw::DropsUnlocated)).ok(),
             "dropping for an unknown destination position fails "
             "NullAndUnavailableProvidersAreSafe");
+    c.check(!tb::checkNullAndUnavailableProvidersAreSafe(spec(Flaw::UnknownPowerIsEmpty)).ok(),
+            "reading an unknown power source as an empty battery fails "
+            "NullAndUnavailableProvidersAreSafe");
+    c.check(!tb::checkNullAndUnavailableProvidersAreSafe(spec(Flaw::UnknownPoseIsOrigin)).ok(),
+            "reading an unknown pose as zeros fails NullAndUnavailableProvidersAreSafe");
 
     auto noTtl = spec(Flaw::None);
     noTtl.hopLimited = {};

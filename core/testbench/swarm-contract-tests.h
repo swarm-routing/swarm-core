@@ -38,9 +38,9 @@
 //     }
 //
 // The optional ports are ContractProviders' pointers. It is the extension
-// point for ports added later (#7's energy and location providers): a new
-// port is a new pointer, null by default, plus an "unavailable" instance the
-// suite hands in its second run, so an adapter written today keeps compiling.
+// point for ports added later: a new port is a new pointer at the end, null by
+// default, plus an "unavailable" instance the suite hands in its second run,
+// so an adapter written today keeps compiling.
 //
 // Determinism of the suite itself: every run is a fresh Network, seeded from
 // the spec; no wall clock, no libc rand(), ordered containers only.
@@ -77,6 +77,10 @@ struct ContractProviders {
     IRouterObserver* observer = nullptr;
     /// Experimental, as ILocationService (docs/api-policy.md "Experimental").
     const ILocationService* locationService = nullptr;
+    /// Energy with its power source; beside `energy`, which it does not replace.
+    const IEnergyProvider* energyProvider = nullptr;
+    /// Experimental, as ILocationProvider (docs/api-policy.md "Experimental").
+    const ILocationProvider* locationProvider = nullptr;
 };
 
 // --- what a protocol supplies -----------------------------------------------------
@@ -255,7 +259,8 @@ template <typename Msg> ContractResult checkDeterministicExecution(const Contrac
 /// The core runs with every optional port null, and with every port present
 /// but without a sample (a link state with empty queues and no service time,
 /// a link quality and an energy port that read NaN, a no-op IRouterObserver,
-/// a location service that knows no position);
+/// a location service that knows no position, an energy provider that reads
+/// PowerSource::Unknown, a location provider without a pose);
 /// "no evidence" must not change a decision, so both runs give one trace.
 template <typename Msg>
 ContractResult checkNullAndUnavailableProvidersAreSafe(const ContractSpec<Msg>& spec) {
@@ -285,8 +290,11 @@ ContractResult checkNullAndUnavailableProvidersAreSafe(const ContractSpec<Msg>& 
     const UnavailableEnergy energy{};
     IRouterObserver observer;
     const NullLocationService locationService{};
-    const ContractProviders unavailable{&linkState, &linkQuality, &energy, &observer,
-                                        &locationService};
+    const NullEnergyProvider energyProvider{};
+    const NullLocationProvider locationProvider{};
+    const ContractProviders unavailable{&linkState,       &linkQuality,     &energy,
+                                        &observer,        &locationService, &energyProvider,
+                                        &locationProvider};
     const detail::RunOutcome un = detail::runOnce(spec, spec.seed, unavailable);
     detail::append(r.failures, un.failures, "unavailable providers: ");
 
