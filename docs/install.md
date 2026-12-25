@@ -128,7 +128,7 @@ or add it to your own `CMakeLists.txt` without installing it:
 ```cmake
 include(FetchContent)
 FetchContent_Declare(swarm-core GIT_REPOSITORY https://github.com/swarm-routing/swarm-core.git
-                     GIT_TAG v2.2.0 SOURCE_SUBDIR core)
+                     GIT_TAG v2.3.0 SOURCE_SUBDIR core)
 FetchContent_MakeAvailable(swarm-core)
 ```
 
