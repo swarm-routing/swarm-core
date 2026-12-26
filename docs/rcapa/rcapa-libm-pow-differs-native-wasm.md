@@ -169,7 +169,7 @@ classDiagram
 | HOPNET adopts the `det::` functions behind a switch, off by default | [swarm-routing/HOPNET#280](https://github.com/swarm-routing/HOPNET/pull/280) | done on its `main`, not in its latest release, v0.3.0 |
 | AntHocNet adopts the `det::` functions (its own core, AHN-001), first behind a switch, then on by default | [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298), [swarm-routing/AntHocNet#1303](https://github.com/swarm-routing/AntHocNet/pull/1303), [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | done, in v2.10.0 |
 | The consumer that found it, the site's native-vs-WebAssembly frame-byte comparison, runs green on the `det::` protocols | [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400), [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249) | done: AntHocNet, ARA and Termite, 0 frame lines differ |
-| The site fails its build on a differing frame (`FRAMES_GATE=1` in its `pages.yml`) for AntHocNet, ARA and Termite, as it does for BeeAdHoc; until then it only reports one | [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) | open, the site's |
+| The site fails its build on a differing frame for every protocol (`FRAMES_GATE=1` in its `pages.yml`); before, it did so for BeeAdHoc only and reported the others | [swarm-routing/swarm-routing.github.io#563](https://github.com/swarm-routing/swarm-routing.github.io/pull/563) (`f7c1278b`), first gated run on `main` [51895991436](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51895991436) | done |
 
 ## Preventive actions
 
@@ -197,6 +197,7 @@ classDiagram
 | 2026-11-29 | maintainer decision: complete the RCAPA ([comment](https://github.com/swarm-routing/swarm-core/issues/113#issuecomment-7262261320)); reproducer rerun at v2.1.1 and v2.2.0, the `det::` selection golden test added; the site's byte gate still open |
 | 2026-11-30 | AntHocNet v2.10.0, with `det::` on by default ([swarm-routing/AntHocNet#1303](https://github.com/swarm-routing/AntHocNet/pull/1303)), pinned by the site ([swarm-routing/swarm-routing.github.io#462](https://github.com/swarm-routing/swarm-routing.github.io/pull/462)) |
 | 2026-12-25 | the site's [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249): every frame's bytes the same natively and in WebAssembly, for all five protocols on seeds 1, 2, 7 and 42 |
+| 2026-12-26 | the site gates every protocol on that comparison ([swarm-routing/swarm-routing.github.io#563](https://github.com/swarm-routing/swarm-routing.github.io/pull/563)) and closes swarm-routing/swarm-routing.github.io#400; the gated run on `main` passes |
 
 ## Links
 
