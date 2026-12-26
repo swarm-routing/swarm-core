@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 // SPDX-License-Identifier: MIT OR GPL-2.0-only
 //
-// The energy provider and the experimental location provider, with their
+// The energy provider and the location provider, with their
 // null providers (swarm-routing/swarm-core#7).
 #include "../swarm-energy-metric.h"
 #include "../swarm-location.h"
