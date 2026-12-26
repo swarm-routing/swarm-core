@@ -6,10 +6,10 @@
 |---|---|
 | ID | SWC-001 |
 | RCAPA ticket | [swarm-routing/swarm-core#113](https://github.com/swarm-routing/swarm-core/issues/113): `[rcapa] SWC-001 core: evaporationFactor/selectionWeights use libm pow, so native and WebAssembly differ by 1 ULP` |
-| Status | fixed in v2.2.0 (opt-in `det::` functions); open on the ticket until the site's native-vs-WebAssembly byte gate runs green on it |
+| Status | fixed in v2.2.0 (opt-in `det::` functions); the site's native-vs-WebAssembly frame-byte comparison runs green on the releases that use it (2026-12-25) |
 | Releases | fails: v2.0.0, v2.1.0, v2.1.1 (GitHub release tarball, Zenodo concept DOI [10.5281/zenodo.24476619](https://doi.org/10.5281/zenodo.24476619), the vcpkg port `swarm-core`); last good: none, the call is in every release; introduced by commit `9173fcd` (swarm-routing/swarm-adapter-ns3#27, imported with `core/`'s history) |
 | Found | 2026-11-29, in [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) (frame-byte parity between the site's WebAssembly build and native) |
-| Last checked | 2026-11-29 (the evaporation grid rerun at the v2.1.1 and v2.2.0 tags against a 60-digit reference; the DOI read from Zenodo) |
+| Last checked | 2026-12-26 (the site's latest `main` run read for its frame comparison); 2026-11-29 (the evaporation grid rerun at the v2.1.1 and v2.2.0 tags against a 60-digit reference; the DOI read from Zenodo) |
 | Impact | every protocol core on swarm-core that calls `evaporationFactor()` or the selection functions with `beta != 1`: a pheromone value, and so the bytes a protocol puts on the air, can differ by 1 ulp between a native build and a WebAssembly one of the same seed, and a selection weight can flip a next-hop draw. No published number moves: ns-3 runs are native on glibc, and the corrective action changes no existing function's result |
 | Fixed in | [swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114) (the opt-in `det::` functions), release v2.2.0, DOI [10.5281/zenodo.24655557](https://doi.org/10.5281/zenodo.24655557) (read with swarm-routing/.github `tools/zenodo/zenodo.py status --repo swarm-routing/swarm-core`) |
 
@@ -92,7 +92,18 @@ python3 check.py g211.txt g220det.txt
 - Expected: the same bits on every platform; the correctly rounded value is the one value every platform can agree on.
 - Actual, v2.1.1: glibc's `std::pow` is 1 ulp from the correctly rounded value at 794 of the 998001 points (correctly rounded at 0 of the 794), e.g. `evaporationFactor(0.51, 1.05, 1.0)` is `0x1.f8f347649ae31p-2` (`0.49311553527397495`) on glibc, correctly rounded `0x1.f8f347649ae30p-2` (`0.4931155352739749`). A libm that rounds those points differently (Emscripten's, per swarm-routing/swarm-routing.github.io#400) returns the other neighbour.
 - Actual, v2.2.0: `det::evaporationFactor` is correctly rounded at all 794 points, and at 4998 of 4998 sampled points where it agrees with glibc; the unqualified `evaporationFactor` returns v2.1.1's bits at all 998001 points (`cmp` clean), as the maintainer's decision requires.
-- The WebAssembly half was not rerun for this document (no emsdk in the container); it stands on the site's report, and its byte gate is the consumer-side check still open on the ticket.
+- The WebAssembly half is the consumer's check, run by the site's CI and not by this document (no emsdk in the container): each protocol built natively and with Emscripten, 120 s on seeds 1, 2, 7 and 42, every control frame compared by length and FNV-1a hash. Frame lines that differ:
+
+  | Protocol | Pin, swarm-core | Seed 1 | 2 | 7 | 42 |
+  |---|---|---|---|---|---|
+  | AntHocNet, before | v2.9.0, on v2.0.0 | 655 | 650 | 0 | 275 |
+  | AntHocNet, after | v2.10.0, on v2.2.0, `det::` on | 0 | 0 | 0 | 0 |
+  | ARA | v1.0.0, on v2.3.0, `det::` on | 0 | 0 | 0 | 0 |
+  | Termite | v0.2.0, on v2.3.0, `det::` on | 0 | 0 | 0 | 0 |
+  | BeeAdHoc | v0.4.0, on v2.2.0, calls no libm function | 0 | 0 | 0 | 0 |
+  | HOPNET | v0.3.0, on v2.1.1, still the libm's pow | 0 | 0 | 0 | 0 |
+
+  Before: [the site's count of 2026-11-29](https://github.com/swarm-routing/swarm-routing.github.io/issues/400). After, and the other rows: [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249) of 2026-12-25, on the site's `main` at `e8fa1309`. AntHocNet's rows are the proof: the same comparison failed before the fix and passes after it. ARA's was clean before the fix too, since its ants carry no floating-point value, and HOPNET's is clean on these four seeds without the fix, so neither shows that the fix works.
 - Logged on the ticket: [reproduce, native, main](https://github.com/swarm-routing/swarm-core/issues/113#issuecomment-7257894477) and the rerun at both release tags (the ticket's later `reproduce` step).
 
 ## Root cause: five whys
@@ -155,9 +166,10 @@ classDiagram
 | Release v2.2.0 (minor: additions only, `docs/api-surface.txt`), DOI [10.5281/zenodo.24655557](https://doi.org/10.5281/zenodo.24655557); every lock and the vcpkg baseline on it (`release_check.py after`) | [swarm-routing/swarm-core#116](https://github.com/swarm-routing/swarm-core/pull/116) (`c54cbbc`), [release](https://github.com/swarm-routing/swarm-core/releases/tag/v2.2.0) | done |
 | ARA adopts the `det::` functions, on by default | [swarm-routing/ARA#356](https://github.com/swarm-routing/ARA/pull/356) | done |
 | Termite adopts the `det::` functions, on by default | [swarm-routing/Termite#264](https://github.com/swarm-routing/Termite/pull/264) | done |
-| HOPNET adopts the `det::` functions behind a switch, off by default | [swarm-routing/HOPNET#280](https://github.com/swarm-routing/HOPNET/pull/280) | done; default unchanged |
-| AntHocNet adopts the `det::` functions behind a switch (its own core, AHN-001), A/B before any default moves | [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298), [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | switch done; A/B running |
-| The consumer that found it, the site's native-vs-WebAssembly frame-byte comparison, runs green on the `det::` protocols | [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) | open: keeps the ticket open |
+| HOPNET adopts the `det::` functions behind a switch, off by default | [swarm-routing/HOPNET#280](https://github.com/swarm-routing/HOPNET/pull/280) | done on its `main`, not in its latest release, v0.3.0 |
+| AntHocNet adopts the `det::` functions (its own core, AHN-001), first behind a switch, then on by default | [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298), [swarm-routing/AntHocNet#1303](https://github.com/swarm-routing/AntHocNet/pull/1303), [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | done, in v2.10.0 |
+| The consumer that found it, the site's native-vs-WebAssembly frame-byte comparison, runs green on the `det::` protocols | [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400), [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249) | done: AntHocNet, ARA and Termite, 0 frame lines differ |
+| The site fails its build on a differing frame (`FRAMES_GATE=1` in its `pages.yml`) for AntHocNet, ARA and Termite, as it does for BeeAdHoc; until then it only reports one | [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) | open, the site's |
 
 ## Preventive actions
 
@@ -183,6 +195,8 @@ classDiagram
 | 2026-11-29 | [swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114) and [swarm-routing/swarm-core#115](https://github.com/swarm-routing/swarm-core/pull/115) merged; v2.2.0 released ([swarm-routing/swarm-core#116](https://github.com/swarm-routing/swarm-core/pull/116)), DOI [10.5281/zenodo.24655557](https://doi.org/10.5281/zenodo.24655557) |
 | 2026-11-29 | consumers adopt `det::`: [swarm-routing/ARA#356](https://github.com/swarm-routing/ARA/pull/356) and [swarm-routing/Termite#264](https://github.com/swarm-routing/Termite/pull/264) on by default, [swarm-routing/HOPNET#280](https://github.com/swarm-routing/HOPNET/pull/280) and [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298) behind a switch |
 | 2026-11-29 | maintainer decision: complete the RCAPA ([comment](https://github.com/swarm-routing/swarm-core/issues/113#issuecomment-7262261320)); reproducer rerun at v2.1.1 and v2.2.0, the `det::` selection golden test added; the site's byte gate still open |
+| 2026-11-30 | AntHocNet v2.10.0, with `det::` on by default ([swarm-routing/AntHocNet#1303](https://github.com/swarm-routing/AntHocNet/pull/1303)), pinned by the site ([swarm-routing/swarm-routing.github.io#462](https://github.com/swarm-routing/swarm-routing.github.io/pull/462)) |
+| 2026-12-25 | the site's [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249): every frame's bytes the same natively and in WebAssembly, for all five protocols on seeds 1, 2, 7 and 42 |
 
 ## Links
 
