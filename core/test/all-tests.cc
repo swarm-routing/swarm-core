@@ -47,7 +47,7 @@ constexpr std::array<NamedTest, 49> kTests{{
     {"ports and the link-metric seam", TestPortsAndMetric},
     {"energy metric: hop cost, floor, AntHocNet's bits", TestEnergyMetric},
     {"energy provider: snapshot, power source, mains fallback, null", TestEnergyProvider},
-    {"location provider (experimental): pose, optional velocity, null", TestLocationProvider},
+    {"location provider: pose, optional velocity, null", TestLocationProvider},
     {"location service (experimental): lookup by address, empty when unknown, null",
      TestLocationService},
     {"fuzzy metric: memberships at their breakpoints", TestFuzzyMemberships},

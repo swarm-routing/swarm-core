@@ -79,7 +79,7 @@ struct ContractProviders {
     const ILocationService* locationService = nullptr;
     /// Energy with its power source; beside `energy`, which it does not replace.
     const IEnergyProvider* energyProvider = nullptr;
-    /// Experimental, as ILocationProvider (docs/api-policy.md "Experimental").
+    /// This node's own pose.
     const ILocationProvider* locationProvider = nullptr;
 };
 

@@ -4,11 +4,11 @@
 // ILocationProvider: the position port (swarm-routing/swarm-core#7): this
 // node's own pose. ILocationService (below, swarm-routing/swarm-core#127):
 // another node's pose, from a host's location service.
-// Experimental: outside the SemVer promise until a second protocol uses it
-// (docs/api-policy.md "Experimental"; maintainer decision 2026-11-22 on
-// swarm-routing/swarm-core#7). Its first users are AntHocNet's kinematics
-// (swarm-routing/AntHocNet#573, its IKinematics / Kinematics, ADR-0025) and
-// POSANT.
+// ILocationProvider, GeoPose and Vec3 are in the SemVer promise since
+// swarm-routing/swarm-core#73: their shape is AntHocNet's kinematics
+// (swarm-routing/AntHocNet#573, its IKinematics / Kinematics, ADR-0025), and
+// POSANT's core, the second protocol, builds on them. ILocationService is
+// still experimental (docs/api-policy.md "Experimental").
 //
 // The fields are AntHocNet's: position (m) and velocity (m/s) in the host's
 // Cartesian frame, compared only between nodes of one network, so no
@@ -40,7 +40,7 @@ struct GeoPose {
     std::optional<Vec3> velocity;
 };
 
-/// This node's position. Experimental (see the file comment).
+/// This node's position.
 class ILocationProvider {
 public:
     virtual ~ILocationProvider() = default;
@@ -57,9 +57,8 @@ public:
 /// Another node's position, from the host's location service
 /// (swarm-routing/swarm-core#127, option (b), maintainer decision 2026-12-02):
 /// what a position-based core asks for a destination it has no message from.
-/// Experimental, under the same rule as ILocationProvider (docs/api-policy.md
-/// "Experimental"): outside the SemVer promise until a second protocol uses
-/// it; POSANT is its first user.
+/// Experimental (docs/api-policy.md "Experimental"): outside the SemVer
+/// promise until a second protocol uses it; POSANT is its first user.
 ///
 /// Not a neighbour table: a protocol learns its neighbours' positions from
 /// its own versioned messages (a hello or an ant header, golden rule 3), in
