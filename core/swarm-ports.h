@@ -5,7 +5,7 @@
 // swarm-routing/AntHocNet core/include/anthocnet/core/ports.h @ 78c4640
 // (MIT OR GPL-2.0-only): IClock, IRng, INeighborProvider, ITimerScheduler,
 // ILinkState, ILinkQuality and IEnergy as there. AntHocNet's IKinematics
-// stays behind: only AntHocNet uses it (golden rule 11); the experimental
+// stays behind: only AntHocNet uses it (golden rule 11);
 // ILocationProvider (swarm-location.h, swarm-routing/swarm-core#7) is the
 // shared position port meant to replace it. Its IRouterObserver,
 // widened for every protocol, is in swarm-observer.h (#42).

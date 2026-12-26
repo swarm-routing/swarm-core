@@ -104,8 +104,7 @@ that uses one. A consumer that relies on one pins a release.
 | Piece | Why experimental |
 |---|---|
 | `FuzzyMetric`, `FuzzyMetricParams`, `FuzzyMemberships`, `fuzzyMemberships`, `FuzzyTerm`, `kFuzzyTerms` (`core/swarm-fuzzy-metric.h`, #3) | no protocol selects it; AntHocNet has no fuzzy metric to port; its A/B (#132) waits for one |
-| `ILocationProvider`, `NullLocationProvider`, `GeoPose`, `Vec3` (`core/swarm-location.h`, swarm-routing/swarm-core#7), and the testbench's `ContractProviders::locationProvider` (swarm-routing/swarm-core#72) | added experimental, not marked later: one protocol shape so far (AntHocNet's kinematics, swarm-routing/AntHocNet#573); frozen once a second protocol (POSANT) uses it (maintainer decision 2026-11-22 on swarm-routing/swarm-core#7) |
-| `ILocationService`, `NullLocationService` (`core/swarm-location.h`), and the testbench's `ContractProviders::locationService` (swarm-routing/swarm-core#127) | added experimental, under the same rule as `ILocationProvider`: another node's pose (a destination's) from a host's location service, empty when unknown; no protocol uses it yet (POSANT is to be the first, swarm-routing/POSANT#83). Neighbours' positions are not its concern: a protocol carries them in its own versioned messages, in its core (maintainer decision 2026-12-02 on swarm-routing/swarm-core#127, option (b)). `ILocationProvider` stays this node's own pose |
+| `ILocationService`, `NullLocationService` (`core/swarm-location.h`), and the testbench's `ContractProviders::locationService` (swarm-routing/swarm-core#127) | added experimental, frozen once a second protocol uses it: another node's pose (a destination's) from a host's location service, empty when unknown; one protocol uses it so far (POSANT, swarm-routing/POSANT#83). Neighbours' positions are not its concern: a protocol carries them in its own versioned messages, in its core (maintainer decision 2026-12-02 on swarm-routing/swarm-core#127, option (b)). `ILocationProvider` stays this node's own pose |
 | `IslLinkMonitor` (`model/swarm-isl-link-monitor.h`, #4), with its attributes and trace sources | no protocol uses it; AntHocNet's own ISL code, where it came from, may adopt it after its port |
 | `SwarmRoutingBase`'s `IslHelloSuppression` attribute, `OnLinkUp`, `BeaconSuppressed`, `IsLinkStateNeighbor` | the base API that only `IslLinkMonitor` drives |
 
@@ -115,7 +114,15 @@ and `SwarmRoutingBase::Neighbors()` are frozen; that they install or read an
 `IslLinkMonitor` on point-to-point nodes is part of the experimental piece's
 behaviour.
 
-In [`api-surface.txt`](api-surface.txt) these items are recorded with an
+`ILocationProvider`, `NullLocationProvider`, `GeoPose` and `Vec3`
+(`core/swarm-location.h`, swarm-routing/swarm-core#7) were experimental from
+v2.1.0 and are frozen since swarm-routing/swarm-core#73, with the testbench's
+`ContractProviders::locationProvider`: the condition was a second protocol
+(maintainer decision 2026-11-22 on swarm-routing/swarm-core#7), and POSANT's
+core builds on them (swarm-routing/POSANT#83). The first shape is AntHocNet's,
+which still has its own `IKinematics` port with the same fields.
+
+In [`api-surface.txt`](api-surface.txt) the experimental items are recorded with an
 `experimental ` prefix and the `api-surface` check does not guard them (the
 list is `EXPERIMENTAL` in `tools/checks/check-api-surface.py`). Moving one
 into the frozen API, once a release decides its second user, is a minor;

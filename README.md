@@ -20,7 +20,7 @@ Latest release `v2.3.0` (2026-12-03, [CHANGELOG.md](CHANGELOG.md)). Each port, a
 | Release | First ships |
 |---|---|
 | `v2.0.0` (2026-11-23, #10) | `IClock`, `IRng`, `INeighborProvider`, `ITimerScheduler`, `ILinkState`, `ILinkQuality`, `ILinkMetric`, `IEnergy`, `IRouterObserver` |
-| `v2.1.0` (2026-11-25, #80) | `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `ILocationProvider`, experimental; the 4-byte envelope; the contract suite |
+| `v2.1.0` (2026-11-25, #80) | `IEnergyProvider` with `EnergySnapshot` and `PowerSource`; `ILocationProvider`, experimental until #73; the 4-byte envelope; the contract suite |
 | `v2.2.0` (2026-11-29, #116) | no port; `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the same bits native and in WebAssembly (SWC-001, #113) |
 | `v2.3.0` (2026-12-03, #131) | `ILocationService`, experimental: another node's position (#127) |
 
@@ -170,7 +170,7 @@ What is planned and in progress here: the issues labelled [`epic`](https://githu
 
 | Epic | Status | Sub-issues closed |
 |------|--------|-------------------|
-| [#3](https://github.com/swarm-routing/swarm-core/issues/3) Extract swarm-core (C++23 ports, the daemon's 4-byte wire envelope, ProtocolContractTest) & release v1.0.0 | In progress | 10 / 12 |
+| [#3](https://github.com/swarm-routing/swarm-core/issues/3) Extract swarm-core (C++23 ports, the daemon's 4-byte wire envelope, ProtocolContractTest) & release v1.0.0 | In progress | 11 / 12 |
 | [#62](https://github.com/swarm-routing/swarm-core/issues/62) swarm-core 3.0.0: the host contract, so a protocol core runs on any host | Planned | 0 / 5 |
 
 <!-- epics:end -->
