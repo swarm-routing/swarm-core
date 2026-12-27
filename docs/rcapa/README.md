@@ -45,6 +45,7 @@ sequenceDiagram
 |----|-------|--------------|----------|
 | SWC-001 | [evaporationFactor and the selection weights use the libm's pow, so native and WebAssembly differ by 1 ulp](rcapa-libm-pow-differs-native-wasm.md) | [swarm-routing/swarm-core#113](https://github.com/swarm-routing/swarm-core/issues/113) | v2.2.0, DOI [10.5281/zenodo.24655557](https://doi.org/10.5281/zenodo.24655557): the opt-in `det::` functions ([swarm-routing/swarm-core#114](https://github.com/swarm-routing/swarm-core/pull/114)); the site's native-vs-WebAssembly frame comparison runs green on it |
 | SWC-002 | [the tests fail to build at -O3 on GCC 13 and 14, from false-positive warnings on WireWriter's vector insert](rcapa-o3-wire-writer-gcc-warnings.md) | [swarm-routing/swarm-core#120](https://github.com/swarm-routing/swarm-core/issues/120) | v2.2.1, DOI [10.5281/zenodo.24719564](https://doi.org/10.5281/zenodo.24719564): [swarm-routing/swarm-core#123](https://github.com/swarm-routing/swarm-core/pull/123) (`35db884`); closed |
+| SWC-003 | [WireWriter::append is no longer inlined by GCC 13 at -O3, so encoding a frame costs 3 to 6 times more](rcapa-wire-writer-append-not-inlined.md) | [swarm-routing/swarm-core#184](https://github.com/swarm-routing/swarm-core/issues/184) | not released yet |
 
 ## Adding one: the ticket first
 
