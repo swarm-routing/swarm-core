@@ -34,6 +34,8 @@ jobs:
     name: api-surface
     runs-on: ubuntu-latest  # the action installs the pinned clang from apt, not the image's (#173)
     timeout-minutes: 15
+    outputs:
+      docs-only: ${{ steps.changes.outputs.docs-only }}
     steps:
       - name: Harden the runner (audit egress)
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -54,3 +56,28 @@ jobs:
       - uses: swarm-routing/.github/.github/actions/api-surface@c76f00455c036999ffb1ee59f2de9519d59caca4 # main@2026-12-27
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 12
+
+  # The self-test of the release-to-release form, `make api-surface-since`
+  # (swarm-routing/swarm-core#178). A job of its own, not a required check: it
+  # fetches the org's script (`make org-tools`), and the check above must not
+  # depend on a second fetch. clang++-18 is the image's.
+  api-surface-since:
+    name: api-surface-since
+    needs: api-surface
+    if: needs.api-surface.outputs.docs-only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Harden the runner (audit egress)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        timeout-minutes: 2
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Self-test of api-surface-since.sh
+        timeout-minutes: 5
+        run: |
+          make org-tools
+          tools/checks/tests/test_api_surface_since.sh
