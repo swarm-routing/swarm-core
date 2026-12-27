@@ -42,21 +42,27 @@ public:
 
     void u8(std::uint8_t v) { self().append(&v, 1); }
     void boolean(bool v) { u8(v ? 1 : 0); }
-    void u16(std::uint16_t v) { put(v, 2); }
-    void u32(std::uint32_t v) { put(v, 4); }
-    void u64(std::uint64_t v) { put(v, 8); }
+    void u16(std::uint16_t v) { put(v); }
+    void u32(std::uint32_t v) { put(v); }
+    void u64(std::uint64_t v) { put(v); }
     void i32(std::int32_t v) { u32(static_cast<std::uint32_t>(v)); }
     void f32(float v) { u32(std::bit_cast<std::uint32_t>(v)); }
     void f64(double v) { u64(std::bit_cast<std::uint64_t>(v)); }
 
 private:
     Derived& self() { return static_cast<Derived&>(*this); }
-    void put(std::uint64_t v, std::size_t bytes) {
-        std::array<std::uint8_t, 8> b{};
-        for (std::size_t i = 0; i < bytes; ++i) {
-            b[i] = static_cast<std::uint8_t>((v >> (8 * i)) & 0xFFu);
+    template <typename T> void put(T v) {
+        // One copy where the host already is little-endian; a big-endian host
+        // forms the same bytes by shifts.
+        std::array<std::uint8_t, sizeof(T)> b{};
+        if constexpr (std::endian::native == std::endian::little) {
+            std::memcpy(b.data(), &v, sizeof(T));
+        } else {
+            for (std::size_t i = 0; i < sizeof(T); ++i) {
+                b[i] = static_cast<std::uint8_t>((v >> (8 * i)) & 0xFFu);
+            }
         }
-        self().append(b.data(), bytes);
+        self().append(b.data(), sizeof(T));
     }
 };
 
@@ -112,6 +118,45 @@ public:
 private:
     std::array<std::uint8_t, N> buf_{};
     std::size_t size_ = 0;
+    bool ok_ = true;
+};
+
+/// Writes little-endian fields into the caller's bytes: no allocation, for a
+/// frame whose size is known at run time (swarm-routing/swarm-adapter-ns3#157).
+/// A field that does not fit is not written, and ok() turns false for good.
+///
+/// A 1,025-byte frame of 250 fields costs about 2 times a raw unchecked cursor
+/// (1.6 to 2.1 with GCC 13 -O2 and Clang 18, 2.5 with GCC 13 -O3; a reserved
+/// WireWriter costs 13 to 29 times; core/bench/, BM_KiloEncode*). Write the
+/// fields where the writer is made, or in a function that is inlined there:
+/// passed by reference to a call, it reloads its cursor after every field, and
+/// GCC 13 measured about 3 times.
+class SpanWireWriter : public WireFields<SpanWireWriter> {
+public:
+    /// Writes from the start of `out`, which must outlive the writer.
+    explicit SpanWireWriter(std::span<std::uint8_t> out)
+        : begin_(out.data()), cur_(begin_), end_(begin_ + out.size()) {}
+
+    /// False once a field did not fit; stays false.
+    bool ok() const { return ok_; }
+    /// Bytes written.
+    std::size_t size() const { return static_cast<std::size_t>(cur_ - begin_); }
+
+    void append(const std::uint8_t* data, std::size_t n) {
+        if (n == 0) return;  // memcpy takes no null pointer, even for 0 bytes
+        if (static_cast<std::size_t>(end_ - cur_) < n) [[unlikely]] {
+            ok_ = false;
+            end_ = cur_;  // no room left, so every later field is refused too
+            return;
+        }
+        std::memcpy(cur_, data, n);
+        cur_ += n;
+    }
+
+private:
+    std::uint8_t* begin_;
+    std::uint8_t* cur_;
+    std::uint8_t* end_;
     bool ok_ = true;
 };
 

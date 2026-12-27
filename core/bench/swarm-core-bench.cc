@@ -29,6 +29,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace {
@@ -163,7 +164,8 @@ BENCHMARK(BM_Row);
 
 // A 41-byte header (version, two addresses, a sequence number, a time, a hop
 // count, a flag, a cost), as a protocol's control header writes it.
-template <typename W> void WriteHeader(W& w, std::uint32_t seq) {
+template <typename W>
+[[gnu::always_inline]] inline void WriteHeaderFields(W& w, std::uint32_t seq) {
     w.version(1);
     w.i32(0x0A000001);
     w.i32(0x0A000002);
@@ -174,6 +176,10 @@ template <typename W> void WriteHeader(W& w, std::uint32_t seq) {
     w.f64(0.75);
     w.u64(0x1122334455667788ull);
     w.u8(9);
+}
+
+template <typename W> void WriteHeader(W& w, std::uint32_t seq) {
+    WriteHeaderFields(w, seq);
 }
 
 // Into a fresh vector each time: what every protocol's header does today.
@@ -237,6 +243,99 @@ void BM_WireDecode(benchmark::State& state) {
     }
 }
 BENCHMARK(BM_WireDecode);
+
+// swarm-routing/swarm-adapter-ns3#157: a 1,025-byte frame of 250 fields (25 of
+// the header above) into a fresh vector sized once: by a raw cursor (the
+// floor), by SpanWireWriter and by a reserved WireWriter; then read back.
+// The fields are inlined into every encoder alike: left to itself, GCC inlines
+// them for the raw cursor only, and a writer passed by reference to a call
+// reloads its cursor after every field (a byte store may alias it).
+constexpr std::size_t kKiloHeaders = 25;
+constexpr std::size_t kKiloBytes = kKiloHeaders * 41;
+
+/// A little-endian host's unchecked cursor: what the other writers cost more than.
+class RawCursor : public swarm::core::WireFields<RawCursor> {
+public:
+    explicit RawCursor(std::uint8_t* out) : cur_(out) {}
+    void append(const std::uint8_t* data, std::size_t n) {
+        std::memcpy(cur_, data, n);
+        cur_ += n;
+    }
+
+private:
+    std::uint8_t* cur_;
+};
+
+template <typename W> [[gnu::always_inline]] inline void WriteKilo(W& w, std::uint32_t seq) {
+    for (std::size_t i = 0; i < kKiloHeaders; ++i)
+        WriteHeaderFields(w, seq + static_cast<std::uint32_t>(i));
+}
+
+void BM_KiloEncodeRaw(benchmark::State& state) {
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        std::vector<std::uint8_t> bytes(kKiloBytes);
+        RawCursor w(bytes.data());
+        WriteKilo(w, ++seq);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_KiloEncodeRaw);
+
+void BM_KiloEncodeSpan(benchmark::State& state) {
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        std::vector<std::uint8_t> bytes(kKiloBytes);
+        swarm::core::SpanWireWriter w(bytes);
+        WriteKilo(w, ++seq);
+        if (!w.ok()) {
+            state.SkipWithError("the frame did not fit");
+            break;
+        }
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_KiloEncodeSpan);
+
+void BM_KiloEncodeReserved(benchmark::State& state) {
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        std::vector<std::uint8_t> bytes;
+        swarm::core::WireWriter w(bytes);
+        w.reserve(kKiloBytes);
+        WriteKilo(w, ++seq);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_KiloEncodeReserved);
+
+void BM_KiloDecode(benchmark::State& state) {
+    std::vector<std::uint8_t> bytes(kKiloBytes);
+    swarm::core::SpanWireWriter w(bytes);
+    WriteKilo(w, 7);
+    bool ok = w.ok();
+    for (auto _ : state) {
+        swarm::core::WireReader r(bytes);
+        std::uint64_t acc = 0;
+        for (std::size_t i = 0; i < kKiloHeaders; ++i) {
+            r.expectVersion(1);
+            acc += static_cast<std::uint32_t>(r.i32()) + static_cast<std::uint32_t>(r.i32());
+            acc += r.u32();
+            acc += std::bit_cast<std::uint64_t>(r.f64());
+            acc += r.u16();
+            acc += r.boolean() ? 1 : 0;
+            acc += std::bit_cast<std::uint64_t>(r.f64());
+            acc += r.u64() + r.u8();
+        }
+        ok = ok && r.atEnd();
+        benchmark::DoNotOptimize(acc);
+    }
+    if (!ok) state.SkipWithError("the frame did not decode");
+}
+BENCHMARK(BM_KiloDecode);
 
 // #170: a full frame as a protocol's ant carries it: the 41-byte header, then
 // a visited path of 8 or 32 hops (u16 count, i32 node + f64 time per hop),

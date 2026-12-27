@@ -15,9 +15,13 @@
 // nothing moves, ok() and atEnd() stay false), remaining() only shrinks,
 // count() never passes its bound or the bytes left, and while the reader is
 // ok, re-encoding what it returned with WireWriter gives back exactly the
-// bytes it consumed. Built only with -DSWARM_CORE_FUZZ=ON (clang).
+// bytes it consumed. SpanWireWriter writes the same fields twice: over a buffer
+// of the payload's size it gives those bytes too, and over one of half that
+// size it stops at the first field that does not fit and never writes past the
+// end. Built only with -DSWARM_CORE_FUZZ=ON (clang).
 #include "../swarm-wire.h"
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -32,6 +36,24 @@ void check(bool condition) {
     if (!condition) std::abort();
 }
 
+/// Every writer under test, given the same fields.
+struct Writers {
+    swarm::core::WireWriter& vector;
+    swarm::core::SpanWireWriter& full;
+    swarm::core::SpanWireWriter& half;
+
+    template <typename Field> void operator()(Field field) {
+        field(vector);
+        const bool wasOk = half.ok();
+        const std::size_t before = half.size();
+        field(full);
+        field(half);
+        // Fails closed: a refused field writes nothing, nor does any after it.
+        if (!wasOk) check(!half.ok());
+        if (!half.ok()) check(half.size() == before);
+    }
+};
+
 }  // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
@@ -42,7 +64,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 
     swarm::core::WireReader r(payload);
     std::vector<std::uint8_t> echo;
-    swarm::core::WireWriter w(echo);
+    swarm::core::WireWriter vectorWriter(echo);
+    std::vector<std::uint8_t> fullBytes(payload.size());
+    swarm::core::SpanWireWriter fullWriter(fullBytes);
+    std::vector<std::uint8_t> halfBytes(payload.size() / 2);
+    swarm::core::SpanWireWriter halfWriter(halfBytes);
+    Writers write{vectorWriter, fullWriter, halfWriter};
 
     for (std::size_t i = 0; i < ops.size(); ++i) {
         const std::uint8_t op = ops[i];
@@ -53,44 +80,44 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
         switch (op & 0x0Fu) {
         case 0:
             r.expectVersion(arg);
-            if (r.ok()) w.version(arg);
+            if (r.ok()) write([&](auto& w) { w.version(arg); });
             break;
         case 1:
             got = r.u8();
-            if (r.ok()) w.u8(static_cast<std::uint8_t>(got));
+            if (r.ok()) write([&](auto& w) { w.u8(static_cast<std::uint8_t>(got)); });
             break;
         case 2:
             got = r.boolean() ? 1 : 0;
-            if (r.ok()) w.boolean(got == 1);
+            if (r.ok()) write([&](auto& w) { w.boolean(got == 1); });
             break;
         case 3:
             got = r.u16();
-            if (r.ok()) w.u16(static_cast<std::uint16_t>(got));
+            if (r.ok()) write([&](auto& w) { w.u16(static_cast<std::uint16_t>(got)); });
             break;
         case 4:
             got = r.u32();
-            if (r.ok()) w.u32(static_cast<std::uint32_t>(got));
+            if (r.ok()) write([&](auto& w) { w.u32(static_cast<std::uint32_t>(got)); });
             break;
         case 5:
             got = r.u64();
-            if (r.ok()) w.u64(got);
+            if (r.ok()) write([&](auto& w) { w.u64(got); });
             break;
         case 6: {
             const std::int32_t v = r.i32();
             got = static_cast<std::uint32_t>(v);
-            if (r.ok()) w.i32(v);
+            if (r.ok()) write([&](auto& w) { w.i32(v); });
             break;
         }
         case 7: {
             const float v = r.f32();
             got = std::bit_cast<std::uint32_t>(v);
-            if (r.ok()) w.f32(v);
+            if (r.ok()) write([&](auto& w) { w.f32(v); });
             break;
         }
         case 8: {
             const double v = r.f64();
             got = std::bit_cast<std::uint64_t>(v);
-            if (r.ok()) w.f64(v);
+            if (r.ok()) write([&](auto& w) { w.f64(v); });
             break;
         }
         case 9: {
@@ -104,7 +131,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
             if (r.ok()) {
                 check(n <= maxCount);
                 check(elementSize == 0 || n * elementSize <= r.remaining());
-                w.u16(static_cast<std::uint16_t>(n));
+                write([&](auto& w) { w.u16(static_cast<std::uint16_t>(n)); });
             } else {
                 check(n == 0);
             }
@@ -136,5 +163,17 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     } else {
         check(!r.atEnd());
     }
+
+    // The span writers wrote the vector writer's bytes, as far as they fit.
+    check(fullWriter.ok() && fullWriter.size() == echo.size());
+    check(std::equal(echo.begin(), echo.end(), fullBytes.begin()));
+    check(halfWriter.ok() == (echo.size() <= halfBytes.size()));
+    check(halfWriter.size() <= echo.size() && halfWriter.size() <= halfBytes.size());
+    check(!halfWriter.ok() || halfWriter.size() == echo.size());
+    check(std::equal(halfBytes.begin(),
+                     halfBytes.begin() + static_cast<std::ptrdiff_t>(halfWriter.size()),
+                     echo.begin()));
+    check(std::all_of(halfBytes.begin() + static_cast<std::ptrdiff_t>(halfWriter.size()),
+                      halfBytes.end(), [](std::uint8_t b) { return b == 0; }));
     return 0;
 }
