@@ -31,11 +31,15 @@ this ladder starts at the first release from this repository (#6, #10).
 | **v2.2.1** (patch, shipped 2026-12-01) | `core/` builds clean at `-O3` on GCC 13 and 14 (SWC-002, #120, #123). **Exit:** a Release leg with warnings as errors per compiler in `core.yml`; the same bytes on the wire | New API |
 | **v2.3.0** "positions of other nodes" (shipped 2026-12-03) | The experimental `ILocationService` (#127, #128). **Exit:** additions only in `docs/api-surface.txt` | Freezing the location ports, which wait for the user `docs/api-policy.md` names |
 | **v2.4.0** (the next minor, not scheduled) | The additions on `main` since v2.3.0, from the contract suite's energy and location providers (#72, #160) on. **Exit:** `check-api-surface.py check --strict` finds nothing removed or changed; `core`, `fuzz`, `cxx-standard` and `api-surface` green on `main`; no open `release:v2.4.0` issue | Anything of the host contract |
-| **v3.0.0** "the host contract" (planned; maintainer decision 2026-11-24, #11) | Epic #62: one interface every protocol core is driven through on any host (#59), `NodeAddress` as an opaque node id (#60), link signals as one port with fallbacks (#61), and the simulator-neutral host library (swarm-routing/.github#254). **Exit:** see below | See below |
+| **v3.0.0** "the host contract" (not started; version decided 2026-11-24, #11) | Epic #62: one interface every protocol core is driven through on any host (#59), `NodeAddress` as an opaque node id (#60), link signals as one port with fallbacks (#61), and the simulator-neutral host library (swarm-routing/.github#254). **Exit:** see below | See below |
 
 ### v3.0.0's exit criteria
 
-They are #62's acceptance criteria; the issue is the record when the two differ.
+Not started and not scheduled: the work waits for the maintainer to re-plan it
+([org ROADMAP](https://github.com/swarm-routing/.github/blob/main/ROADMAP.md),
+decision 23, "Now and Later"). No date and no other release starts it.
+
+The criteria are #62's; the issue is the record when the two differ.
 
 - #59, #60, #61 and swarm-routing/.github#254 are closed, each with its own
   criteria met.
