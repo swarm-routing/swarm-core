@@ -4,15 +4,16 @@
 // Microbenchmarks of the per-packet primitives (#45, #46, swarm-routing/.github#32):
 // the pheromone table's add, entries and row, roulette next-hop selection at
 // 4, 16 and 64 neighbours, evaporation of a 64 x 16 table, and encoding and
-// decoding a 41-byte header with the wire helpers; and the hot paths the
+// decoding a 41-byte header with the wire helpers; the hot paths the
 // protocols' ports measured by hand (#170, swarm-routing/AntHocNet#1019): a full
 // frame (the header and an 8- or 32-hop visited path) encoded and decoded,
 // evaporate() with a retain factor per destination and an ages filter, the
-// bare roulette draw, and DedupHistory::seen(). CI runs the PR head and its
-// base on one runner and reports the deltas (tools/bench/bench_compare.py).
-// Dev-only: built
-// with -DSWARM_CORE_BENCH=ON, linked against Google Benchmark (Apache-2.0,
-// fetched at a pinned commit at configure time, never shipped). Run:
+// bare roulette draw, and DedupHistory::seen(); and an ant of 20 fields and 100
+// hops through each writer (swarm-routing/swarm-core#184). CI runs the PR head
+// and its base on one runner and reports the deltas
+// (tools/bench/bench_compare.py). Dev-only: built with -DSWARM_CORE_BENCH=ON,
+// linked against Google Benchmark (Apache-2.0, fetched at a pinned commit at
+// configure time, never shipped). Run:
 //
 //   cmake -S core -B build/bench -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_BENCH=ON
 //   cmake --build build/bench --target swarm_core_bench
@@ -387,6 +388,159 @@ void BM_FrameDecode(benchmark::State& state) {
         state.SkipWithError("the frame did not decode");
 }
 BENCHMARK(BM_FrameDecode)->Arg(8)->Arg(32);
+
+// SWC-003 (swarm-routing/swarm-core#184): an AntHocNet forward ant, a header of
+// 20 fields and a visited path of 100 hops (1,291 bytes), encoded as its codec
+// does: one function with a call per field, left to the compiler's own inlining.
+// That inlining is what is measured, so nothing here is always_inline. Each
+// writer fills a buffer it keeps (Reserved, Insert, Fixed) or a fresh vector.
+constexpr std::size_t kAntHops = 100;
+constexpr std::size_t kAntBytes = 85 + 3 * 2 + kAntHops * 12;
+
+struct AntHop {
+    NodeAddress node;
+    double time;
+};
+
+std::vector<AntHop> AntPath() {
+    std::vector<AntHop> path;
+    for (std::size_t i = 0; i < kAntHops; ++i)
+        path.push_back({static_cast<NodeAddress>(i), 0.25 * static_cast<double>(i)});
+    return path;
+}
+
+/// WireWriter before SWC-002 (v2.2.0): the plain insert.
+class InsertWriter : public swarm::core::WireFields<InsertWriter> {
+public:
+    explicit InsertWriter(std::vector<std::uint8_t>& out) : out_(out) {}
+    void append(const std::uint8_t* data, std::size_t n) {
+        out_.insert(out_.end(), data, data + n);
+    }
+
+private:
+    std::vector<std::uint8_t>& out_;
+};
+
+/// The three sections AntHocNet's ant has: here only the first holds entries.
+struct Ant {
+    std::vector<AntHop> visited = AntPath();
+    std::vector<AntHop> history;
+    std::vector<AntHop> adverts;
+};
+
+template <typename W> void WriteAnt(W& w, const Ant& ant, std::uint32_t seq) {
+    w.version(1);
+    w.u8(2);
+    w.u8(1);
+    w.i32(0x0A000001);
+    w.i32(0x0A000002);
+    w.u32(seq);
+    w.f64(12.5);
+    w.f64(0.25);
+    w.i32(3);
+    w.u16(7);
+    w.boolean(true);
+    w.f64(0.75);
+    w.u64(0x1122334455667788ull);
+    w.u8(9);
+    w.u32(seq + 1);
+    w.f64(1.5);
+    w.f64(2.5);
+    w.i32(-1);
+    w.u16(5);
+    w.f32(0.5F);
+    w.u16(static_cast<std::uint16_t>(ant.visited.size()));
+    for (const AntHop& h : ant.visited) {
+        w.i32(h.node);
+        w.f64(h.time);
+    }
+    w.u16(static_cast<std::uint16_t>(ant.history.size()));
+    for (const AntHop& h : ant.history) {
+        w.i32(h.node);
+        w.f64(h.time);
+    }
+    w.u16(static_cast<std::uint16_t>(ant.adverts.size()));
+    for (const AntHop& h : ant.adverts) {
+        w.i32(h.node);
+        w.f64(h.time);
+    }
+}
+
+[[gnu::noinline]] void EncodeAntReserved(const Ant& ant, std::uint32_t seq,
+                                         std::vector<std::uint8_t>& out) {
+    out.clear();
+    swarm::core::WireWriter w(out);
+    w.reserve(kAntBytes);
+    WriteAnt(w, ant, seq);
+}
+
+[[gnu::noinline]] void EncodeAntInsert(const Ant& ant, std::uint32_t seq,
+                                       std::vector<std::uint8_t>& out) {
+    out.clear();
+    out.reserve(kAntBytes);
+    InsertWriter w(out);
+    WriteAnt(w, ant, seq);
+}
+
+[[gnu::noinline]] void EncodeAntGrowing(const Ant& ant, std::uint32_t seq,
+                                        std::vector<std::uint8_t>& out) {
+    swarm::core::WireWriter w(out);
+    WriteAnt(w, ant, seq);
+}
+
+void BM_AntEncodeReserved(benchmark::State& state) {
+    const Ant ant;
+    std::vector<std::uint8_t> bytes;
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        EncodeAntReserved(ant, ++seq, bytes);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+    if (bytes.size() != kAntBytes) state.SkipWithError("not the ant's size");
+}
+BENCHMARK(BM_AntEncodeReserved);
+
+void BM_AntEncodeInsert(benchmark::State& state) {
+    const Ant ant;
+    std::vector<std::uint8_t> bytes;
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        EncodeAntInsert(ant, ++seq, bytes);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+    if (bytes.size() != kAntBytes) state.SkipWithError("not the ant's size");
+}
+BENCHMARK(BM_AntEncodeInsert);
+
+void BM_AntEncodeGrowing(benchmark::State& state) {
+    const Ant ant;
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        std::vector<std::uint8_t> bytes;
+        EncodeAntGrowing(ant, ++seq, bytes);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_AntEncodeGrowing);
+
+void BM_AntEncodeFixed(benchmark::State& state) {
+    const Ant ant;
+    std::uint32_t seq = 0;
+    for (auto _ : state) {
+        swarm::core::FixedWireWriter<kAntBytes> w;
+        WriteAnt(w, ant, ++seq);
+        if (!w.ok()) {
+            state.SkipWithError("the ant did not fit");
+            break;
+        }
+        benchmark::DoNotOptimize(w.bytes().data());
+        benchmark::ClobberMemory();
+    }
+}
+BENCHMARK(BM_AntEncodeFixed);
 
 }  // namespace
 

@@ -23,7 +23,8 @@ name: Core
 # `core checks` passed, so a compiler added to the matrix needs no settings
 # change. `fuzz` (required) runs every libFuzzer target in core/fuzz/ for 60 s;
 # `core (msvc, report-only)` builds on Windows and never blocks a merge
-# (maintainer decision 18 of 2026-11-22).
+# (maintainer decision 18 of 2026-11-22); `bench (report-only)` compares a pull
+# request's microbenchmarks with its base's.
 on:
   push:
     branches: [main]
@@ -271,6 +272,61 @@ jobs:
           cmake -S core -B build/msvc
           cmake --build build/msvc --config Debug -j 4
           ctest --test-dir build/msvc -C Debug --output-on-failure
+
+  # The microbenchmarks of a pull request against its base, on one runner,
+  # interleaved (SWC-003, swarm-routing/swarm-core#184; the job
+  # swarm-routing/swarm-adapter-ns3#172 added, not carried over when core/ moved
+  # here). GCC 13 at -O3, a consumer's Release build. Report-only: a delta table
+  # in the job summary and a warning above +15 %; shared runners are noisy.
+  bench:
+    name: bench (report-only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Harden the runner (audit egress)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        timeout-minutes: 2  # its download and start take seconds (swarm-routing/.github#164)
+        with:
+          egress-policy: audit
+      # a docs-only change skips the steps below (swarm-routing/.github#581)
+      - uses: swarm-routing/.github/.github/actions/changes@44726175779aace102ed333be5b29a1891af36a8 # main@2026-12-27
+        id: changes
+        timeout-minutes: 2
+        with:
+          paths: '\.md$|^docs/references\.bib$|^\.github/ISSUE_TEMPLATE/|^\.github/(CODEOWNERS|FUNDING\.yml|pull_request_template\.md)$|^LICENSE[^/]*$|^CITATION\.cff$|^\.coderabbit\.yaml$|^\.bestpractices\.json$|^\.github/org-sync\.lock$'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.changes.outputs.docs-only != 'true'
+        with:
+          fetch-depth: 0  # the base commit too
+          persist-credentials: false
+      - name: Build the head and the base (Release)
+        if: steps.changes.outputs.docs-only != 'true'
+        env:
+          CXX: g++-13
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base-src" "$BASE"
+          for side in base head; do
+            src=.; [ "$side" = head ] || src="$RUNNER_TEMP/base-src"
+            cmake -S "$src/core" -B "$RUNNER_TEMP/$side" -DCMAKE_BUILD_TYPE=Release \
+              -DSWARM_CORE_BENCH=ON -DSWARM_CORE_TESTS=OFF
+            cmake --build "$RUNNER_TEMP/$side" -j "$(nproc)" --target swarm_core_bench
+          done
+      - name: Compare, interleaved
+        if: steps.changes.outputs.docs-only != 'true'
+        run: |
+          for i in 1 2 3; do
+            for side in base head; do
+              "$RUNNER_TEMP/$side/swarm_core_bench" --benchmark_repetitions=3 --benchmark_min_time=0.1s \
+                --benchmark_out="$RUNNER_TEMP/$side-$i.json" --benchmark_out_format=json > /dev/null
+            done
+          done
+          python3 -I tools/bench/bench_compare.py compare --threshold 15 \
+            --base "$RUNNER_TEMP"/base-*.json --head "$RUNNER_TEMP"/head-*.json \
+            --markdown "$RUNNER_TEMP/delta.md"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/delta.md"
 
   # core/'s C++ standard against the minimum of the ns-3 release swarm-core
   # supports, read from the ns3-dev image's tree (docs/api-policy.md "C++

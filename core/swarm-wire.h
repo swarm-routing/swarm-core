@@ -80,18 +80,24 @@ public:
     std::size_t size() const { return out_.size(); }
 
     void append(const std::uint8_t* data, std::size_t n) {
-        // Room first, with the geometric growth insert would use, so the
-        // insert never reallocates: GCC 13 and 14 at -O3 otherwise follow the
-        // small capacities of earlier inserts into its reallocating copy and
-        // report a stringop-overflow / free-nonheap-object that cannot happen
-        // (SWC-002, swarm-routing/swarm-core#120).
-        if (out_.capacity() - out_.size() < n) {
-            out_.reserve(std::max(2 * out_.capacity(), out_.size() + n));
+        // Room first, so the insert never reallocates: GCC 13 and 14 at -O3
+        // otherwise follow the small capacities of earlier inserts into its
+        // reallocating copy and report a stringop-overflow /
+        // free-nonheap-object that cannot happen (SWC-002,
+        // swarm-routing/swarm-core#120).
+        if (out_.capacity() - out_.size() < n) [[unlikely]] {
+            grow(n);
         }
         out_.insert(out_.end(), data, data + n);
     }
 
 private:
+    // The geometric growth insert would use. A function of its own: with the
+    // reallocation in append, GCC 13 at -O3 calls append for every field
+    // instead of inlining it, 3 times slower (SWC-003,
+    // swarm-routing/swarm-core#184).
+    void grow(std::size_t n) { out_.reserve(std::max(2 * out_.capacity(), out_.size() + n)); }
+
     std::vector<std::uint8_t>& out_;
 };
 
