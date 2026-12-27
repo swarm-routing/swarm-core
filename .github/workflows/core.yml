@@ -68,11 +68,9 @@ jobs:
             https://raw.githubusercontent.com/swarm-routing/.github/377fb5a73ca3c6864aee726a15eeef796270e5bc/.clang-format
           git ls-files -z '*.h' '*.cc' '*.cpp' '*.hpp' |
             xargs -0 -r clang-format-18 --style=file:"$RUNNER_TEMP/.clang-format" --dry-run -Werror
-      - name: Self-tests of the moved tools
+      - name: Self-test of the bench comparison
         if: steps.changes.outputs.docs-only != 'true'
-        run: |
-          python3 -I tools/checks/check-cxx-standard.py --self-test
-          python3 -I tools/bench/bench_compare.py --self-test
+        run: python3 -I tools/bench/bench_compare.py --self-test
       - name: core/ as a library in another CMake project, installed as a package, and by release tarball
         if: steps.changes.outputs.docs-only != 'true'
         run: tools/checks/check-core-consumer.sh build/consumer
@@ -277,8 +275,10 @@ jobs:
   # core/'s C++ standard against the minimum of the ns-3 release swarm-core
   # supports, read from the ns3-dev image's tree (docs/api-policy.md "C++
   # standard"; swarm-routing/swarm-adapter-ns3#141, the adapter's ci.yml job of
-  # the same name until #6). The self-test alone uses a synthetic minimum, so
-  # it cannot see the image raise its own.
+  # the same name until #6). The script is swarm-routing/.github's
+  # tools/checks/check-cxx-standard.py, the one copy the adapter runs too
+  # (swarm-routing/swarm-adapter-ns3#272); it reads the minimum from the tree's
+  # build-support/, copied out of the image.
   cxx-standard:
     name: cxx-standard
     runs-on: ubuntu-24.04
@@ -299,9 +299,17 @@ jobs:
         if: steps.changes.outputs.docs-only != 'true'
         with:
           persist-credentials: false
-      - name: core/ against the ns3-dev image's ns-3
+      - name: The ns3-dev image's ns-3 build-support/
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 10  # mostly the image pull
         run: |
-          docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/swarm-routing/ns3-dev:latest-debug \
-            python3 -I tools/checks/check-cxx-standard.py --ns3 /opt/ns-3 core/CMakeLists.txt
+          mkdir "$RUNNER_TEMP/ns-3"
+          id=$(docker create ghcr.io/swarm-routing/ns3-dev:latest-debug)
+          docker cp "$id:/opt/ns-3/build-support" "$RUNNER_TEMP/ns-3/"
+          docker rm "$id" > /dev/null
+      - uses: swarm-routing/.github/.github/actions/cxx-standard@7c4a9d719fdd8f2c7d1bd73e3afa176be4ddb9d5 # main@2026-12-27
+        if: steps.changes.outputs.docs-only != 'true'
+        timeout-minutes: 2
+        with:
+          cmakelists: core/CMakeLists.txt
+          ns3: ${{ runner.temp }}/ns-3

@@ -1,0 +1,7 @@
+# The items of core/'s API outside the 1.0 SemVer promise (docs/api-policy.md
+# "Experimental"): docs/api-surface.txt records them with an `experimental `
+# prefix. Read by swarm-routing/.github tools/checks/check-api-surface.py: one
+# regular expression per line, matched against a whole qualified name or the
+# class or namespace it is in.
+swarm::core::(Fuzzy\w*|fuzzyMemberships|kFuzzyTerms)
+swarm::core::(ILocationService|NullLocationService|testbench::ContractProviders::locationService)
