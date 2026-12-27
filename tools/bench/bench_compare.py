@@ -17,7 +17,8 @@ input cannot be read.
     bench_compare.py --self-test
 
 A benchmark only one side has is listed as ``new`` or ``removed``; its row
-has no delta. Each side runs its own ``core/bench/`` source, so a PR that
+has no delta. One that failed (``SkipWithError``) is listed as failed, with a
+warning, and is not compared. Each side runs its own ``core/bench/`` source, so a PR that
 changes a benchmark's body changes what that row measures: the table says so
 only through the PR's diff.
 """
@@ -35,22 +36,27 @@ UNIT_NS = {"ns": 1.0, "us": 1e3, "ms": 1e6, "s": 1e9}
 
 
 def load(paths):
-    """{benchmark name: [cpu ns, ...]} over every repetition of every file."""
-    times = {}
+    """The times, {benchmark name: [cpu ns, ...]} over every repetition of every
+    file, and the failures, {benchmark name: message}. A benchmark that failed
+    once (SkipWithError; the program still exits 0) has no time."""
+    times, failed = {}, {}
     for path in paths:
         try:
             data = json.loads(Path(path).read_text())
         except (OSError, ValueError) as e:
             sys.exit(f"bench_compare: cannot read {path}: {e}")
         for b in data.get("benchmarks", []):
-            if b.get("run_type", "iteration") != "iteration" or b.get("error_occurred"):
-                continue
             name = b.get("run_name", b.get("name"))
+            if b.get("error_occurred"):
+                failed[name] = b.get("error_message", "no message")
+                continue
+            if b.get("run_type", "iteration") != "iteration":
+                continue
             scale = UNIT_NS.get(b.get("time_unit", "ns"))
             if name is None or scale is None or "cpu_time" not in b:
                 sys.exit(f"bench_compare: {path}: unreadable entry {b!r}")
             times.setdefault(name, []).append(float(b["cpu_time"]) * scale)
-    return times
+    return {n: t for n, t in times.items() if n not in failed}, failed
 
 
 def fmt_ns(ns):
@@ -72,7 +78,8 @@ def compare(base, head, threshold):
     return rows
 
 
-def markdown(rows, threshold, title, nbase, nhead):
+def markdown(rows, threshold, title, nbase, nhead, failed=()):
+    """`failed`: (side, name, message) of each benchmark that gave no time."""
     slower = [r[0] for r in rows if r[4]]
     out = [f"## {title}", ""]
     out.append(
@@ -87,6 +94,9 @@ def markdown(rows, threshold, title, nbase, nhead):
         )
     else:
         out.append(f"Nothing slower than +{threshold:g} %.")
+    if failed:
+        out += ["", f"**{len(failed)} failed, not compared:**", ""]
+        out += [f"- `{name}` ({side}): {message}" for side, name, message in failed]
     out += ["", "| benchmark | base | head | delta | |", "|---|---:|---:|---:|---|"]
     for name, b, h, delta, flag in rows:
         if b is None:
@@ -103,18 +113,24 @@ def markdown(rows, threshold, title, nbase, nhead):
 
 
 def run_compare(args):
-    base = load(args.base)
-    head = load(args.head)
-    if not head:
+    base, base_failed = load(args.base)
+    head, head_failed = load(args.head)
+    if not head and not head_failed:
         sys.exit("bench_compare: no head benchmarks")
-    rows = compare(base, head, args.threshold)
+    failed = [("base", n, m) for n, m in sorted(base_failed.items())]
+    failed += [("head", n, m) for n, m in sorted(head_failed.items())]
+    # No row for a benchmark that failed on a side: it is neither new nor removed.
+    skip = {n for _, n, _ in failed}
+    rows = [r for r in compare(base, head, args.threshold) if r[0] not in skip]
     nbase = max((len(v) for v in base.values()), default=0)
     nhead = max((len(v) for v in head.values()), default=0)
-    md = markdown(rows, args.threshold, args.title, nbase, nhead)
+    md = markdown(rows, args.threshold, args.title, nbase, nhead, failed)
     if args.markdown:
         Path(args.markdown).write_text(md)
     else:
         print(md, end="")
+    for side, name, message in failed:
+        print(f"::warning title=core benchmark failed::{name} ({side}): {message}")
     for name, b, h, delta, flag in rows:
         if flag:
             print(
@@ -171,7 +187,8 @@ def self_test():
                 "head-2.json", [entry("BM_A", 119), entry("BM_B", 1.1, "us"), entry("BM_New", 7)]
             ),
         ]
-        b, h = load(base), load(head)
+        (b, no_b), (h, no_h) = load(base), load(head)
+        assert not no_b and not no_h, (no_b, no_h)
         assert sorted(b) == ["BM_A", "BM_B", "BM_Gone"], b
         assert b["BM_A"] == [100, 102, 98], "aggregates are skipped, every repetition kept"
         assert b["BM_B"] == [1000.0, 1000.0], "us is scaled to ns"
@@ -201,6 +218,27 @@ def self_test():
             "(+20.0 %, threshold +15 %)"
         ], warn
         assert out.read_text().startswith("## T\n"), out.read_text()
+        # A benchmark that fails on the head (one repetition is enough) is a
+        # failure, not `removed`; one that fails on both sides still shows.
+        error = {"error_occurred": True, "error_message": "bad size"}
+        ns.base = [write("fail-base.json", [entry("BM_A", 100), entry("BM_X", 5) | error])]
+        ns.head = [
+            write(
+                "fail-head.json",
+                [entry("BM_A", 90), entry("BM_A", 0, rep=1) | error, entry("BM_X", 5) | error],
+            )
+        ]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert run_compare(ns) == 0
+        assert buf.getvalue().splitlines() == [
+            "::warning title=core benchmark failed::BM_X (base): bad size",
+            "::warning title=core benchmark failed::BM_A (head): bad size",
+            "::warning title=core benchmark failed::BM_X (head): bad size",
+        ], buf.getvalue()
+        md = out.read_text()
+        assert "**3 failed, not compared:**" in md and "- `BM_A` (head): bad size" in md, md
+        assert "| `BM_A`" not in md and "removed" not in md, md
         # A zero base time has no ratio: the row says n/a and is not flagged.
         zero = compare({"BM_Z": [0.0]}, {"BM_Z": [1.0]}, 15.0)
         assert zero[0][3] is None and not zero[0][4], zero
