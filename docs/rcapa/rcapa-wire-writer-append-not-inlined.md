@@ -132,6 +132,7 @@ classDiagram
 |--------|-------|--------|
 | The growth moves to a private function, `WireWriter::grow`, called on an unlikely branch: the same condition, capacity and insert, so the same bytes and allocations. GCC 13 `-O3`: `BM_KiloEncodeReserved` 1,352 to 288 ns, `BM_FrameEncode/32` 685 to 389 ns. SWC-002's warnings stay away: Debug, Release, Release with `-fPIC` and RelWithDebInfo build without a warning on GCC 13.3, GCC 14.2 and Clang 18, and its reduced reproducer is clean at `-O3` | `core/swarm-wire.h`, [swarm-routing/swarm-core#185](https://github.com/swarm-routing/swarm-core/pull/185) (`b6bcf37`) | done, not sufficient |
 | `grow` is marked never inlined and `append` always inlined, for GCC and Clang; MSVC gets neither attribute. The same bytes, allocations and API. The warning builds above stay clean | `core/swarm-wire.h` | done |
+| Tried and not taken: only `grow` never inlined. As fast for most encoders, but Termite's header takes 20 ns instead of 13 on GCC 13 and 14 at `-O3`; the code size is within 7 %, except BeeSensor's and AntHocNet's (up to 16 % smaller or 4 % larger with both) | [swarm-routing/swarm-core#187](https://github.com/swarm-routing/swarm-core/pull/187) | recorded |
 | Tried and not taken: `resize` and `memcpy` (Clang 18 much faster, GCC at `-O3` about 30 % slower; SWC-002 records that GCC 13 warns on it) | the ticket | recorded |
 | A release that carries the fix, cut on the maintainer's request | | open |
 | AntHocNet's `codec_encode_full_ant` on that release | [swarm-routing/AntHocNet#918](https://github.com/swarm-routing/AntHocNet/issues/918) | open |
@@ -142,6 +143,7 @@ classDiagram
 |--------|-------|--------|
 | Every compiler leg of `core.yml` compiles a protocol-sized encoder in a file of its own at `-O3` and fails when the object file refers to `WireWriter::append`. It fails on `b6bcf37` with GCC 13 and 14 | `tools/checks/check-wire-inlined.sh` | done |
 | `bench (report-only)` in `core.yml` builds a pull request and its base with GCC 13 in Release, runs both interleaved on one runner, and warns above +15 %. It reports and never blocks: shared runners are noisy | `.github/workflows/core.yml` | done |
+| `BM_SmallHeaderEncode`: eight fields through an encoder in a source file of its own. With `b6bcf37`'s header it takes 64 ns on GCC 13 and 46 ns on GCC 14, against 23 and 20 ns with the complete fix | `core/bench/small-encoder.cc` | done |
 | `BM_AntEncode*`: an ant of 20 fields and 100 hops, left to the compiler's own inlining. With `append` as in v2.3.0 and the field writer before `b516905`, GCC 13 at `-O3` takes 1,649 ns, against 585 ns on `main` | `core/bench/swarm-core-bench.cc` | done |
 
 ## Timeline
