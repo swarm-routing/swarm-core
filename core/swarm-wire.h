@@ -66,6 +66,17 @@ private:
     }
 };
 
+// WireWriter's two halves, pinned: a compiler's own choice changes with the
+// file it compiles (SWC-003, swarm-routing/swarm-core#184). Undefined below;
+// MSVC warns about a gnu:: attribute.
+#if defined(__GNUC__) || defined(__clang__)
+#define SWARM_CORE_WIRE_INLINE [[gnu::always_inline]]
+#define SWARM_CORE_WIRE_NOINLINE [[gnu::noinline]]
+#else
+#define SWARM_CORE_WIRE_INLINE
+#define SWARM_CORE_WIRE_NOINLINE
+#endif
+
 /// Appends little-endian fields to a byte buffer.
 class WireWriter : public WireFields<WireWriter> {
 public:
@@ -79,7 +90,7 @@ public:
     /// Bytes in the buffer (including any written before this writer).
     std::size_t size() const { return out_.size(); }
 
-    void append(const std::uint8_t* data, std::size_t n) {
+    SWARM_CORE_WIRE_INLINE void append(const std::uint8_t* data, std::size_t n) {
         // Room first, so the insert never reallocates: GCC 13 and 14 at -O3
         // otherwise follow the small capacities of earlier inserts into its
         // reallocating copy and report a stringop-overflow /
@@ -92,14 +103,18 @@ public:
     }
 
 private:
-    // The geometric growth insert would use. A function of its own: with the
-    // reallocation in append, GCC 13 at -O3 calls append for every field
-    // instead of inlining it, 3 times slower (SWC-003,
-    // swarm-routing/swarm-core#184).
-    void grow(std::size_t n) { out_.reserve(std::max(2 * out_.capacity(), out_.size() + n)); }
+    // The geometric growth insert would use. Kept out of append, which runs once
+    // per field: GCC 13 and 14 at -O3 otherwise fold it back in and then call
+    // append for every field, about 3 times slower (SWC-003).
+    SWARM_CORE_WIRE_NOINLINE void grow(std::size_t n) {
+        out_.reserve(std::max(2 * out_.capacity(), out_.size() + n));
+    }
 
     std::vector<std::uint8_t>& out_;
 };
+
+#undef SWARM_CORE_WIRE_INLINE
+#undef SWARM_CORE_WIRE_NOINLINE
 
 /// Writes little-endian fields into a fixed buffer of `N` bytes held in the
 /// writer itself: no allocation, for a header whose size is known (#46). A
