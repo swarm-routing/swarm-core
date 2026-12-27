@@ -12,6 +12,7 @@ and the glossary), [`AGENTS.md`](../AGENTS.md) (build, verify, the rules).
 | [configuration.md](configuration.md) | Every parameter: its default, unit and source. |
 | [api-policy.md](api-policy.md) | What counts as the public API, what is experimental, and how versions change. |
 | [protocol-ids.md](protocol-ids.md) | The `protocol_id` byte of the daemon's wire envelope: who has which id. |
+| [roadmap.md](roadmap.md) | The release ladder and each release's exit criteria. |
 | [adr/](adr/README.md) | The decisions, one file each. |
 
 ## Build and extend

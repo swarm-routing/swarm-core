@@ -92,10 +92,10 @@ freeze made it strict and a required check.
 ## Experimental
 
 A few pieces ship in the module but are **outside the 1.0 SemVer promise**:
-no protocol uses them yet, so their shape is not proven by two users (golden
-rule 11), and whether a second protocol adopts them is decided in a release
-after 1.0.0 (maintainer decision 2026-11-15, #160). They were marked before
-v1.0.0, while nothing was frozen yet (0.x), and nothing was removed, so the
+fewer than two protocols use each, so its shape is not proven by two users
+(golden rule 11), and whether a second protocol adopts one is decided in a
+release after 1.0.0 (maintainer decision 2026-11-15, #160). The first ones were
+marked before v1.0.0, while nothing was frozen yet (0.x), and nothing was removed, so the
 marking broke no consumer; from v1.0.0 on, marking a frozen item experimental
 is a breaking change like any removal (below). From v1.0.0 any minor release may
 change or remove them, with a changelog entry and an issue in each consumer
