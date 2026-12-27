@@ -118,6 +118,10 @@ public:
     /// bytes per entry, kept between calls) cannot be allocated, the table is
     /// left as it was (the strong guarantee). Returns how many entries were
     /// removed. evaporate(retain, floor) is unchanged by this overload.
+    ///
+    /// The guarantee costs time on every call: ageing AntHocNet's two 64 x 16
+    /// tables at -O3 takes 21 % longer than without it with GCC 13, 10 % with
+    /// GCC 14 and no longer with Clang 18 (swarm-routing/swarm-core#184).
     template <class RetainFor, class Ages>
     std::size_t evaporate(RetainFor&& retainFor, double floor, Ages&& ages);
 
