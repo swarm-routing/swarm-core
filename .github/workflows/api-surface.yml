@@ -54,3 +54,10 @@ jobs:
       - uses: swarm-routing/.github/.github/actions/api-surface@7c4a9d719fdd8f2c7d1bd73e3afa176be4ddb9d5 # main@2026-12-27
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 12
+      # the release-to-release form, `make api-surface-since` (swarm-routing/swarm-core#178); the clang is the action's
+      - name: Self-test of api-surface-since.sh
+        if: steps.changes.outputs.docs-only != 'true'
+        timeout-minutes: 3
+        run: |
+          make org-tools
+          tools/checks/tests/test_api_surface_since.sh
