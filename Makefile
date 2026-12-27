@@ -98,5 +98,6 @@ api-surface: org-tools ## regenerate docs/api-surface.txt from core/'s headers
 	python3 -I "$(ORG_DIR)/tools/checks/check-api-surface.py" generate
 
 .PHONY: api-surface-since
+export REF
 api-surface-since: org-tools ## REF=v2.3.0: nothing in the API record was removed or changed since that release
-	@ORG_DIR="$(ORG_DIR)" tools/checks/api-surface-since.sh "$(REF)"
+	@ORG_DIR="$(ORG_DIR)" tools/checks/api-surface-since.sh "$$REF"
