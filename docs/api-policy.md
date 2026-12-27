@@ -75,7 +75,8 @@ the public and protected members of the module's classes; every `TypeId`
 with its parent, every attribute with its flags, initial value and checker,
 and every trace source with its callback signature; the experimental pieces
 (below) carry an `experimental ` prefix. It is generated
-(`tools/checks/check-api-surface.py generate`, `make api-surface`) from clang's
+(`make api-surface`, swarm-routing/.github's
+`tools/checks/check-api-surface.py generate`) from clang's
 AST of the headers and from the `GetTypeId` registrations, never edited by
 hand. Behaviour, the CMake package and default output are API too but are not
 in the record: the tests and the consumer checks cover them.
@@ -124,7 +125,7 @@ which still has its own `IKinematics` port with the same fields.
 
 In [`api-surface.txt`](api-surface.txt) the experimental items are recorded with an
 `experimental ` prefix and the `api-surface` check does not guard them (the
-list is `EXPERIMENTAL` in `tools/checks/check-api-surface.py`). Moving one
+list is [`api-experimental.txt`](api-experimental.txt)). Moving one
 into the frozen API, once a release decides its second user, is a minor;
 moving a frozen item out of it is a breaking change, and the check reports it
 so.
@@ -146,7 +147,8 @@ When ns-3 raises its minimum, swarm-core follows in a **minor** release: the
 standard is not part of the source API above (no name or signature changes),
 but a consumer may need a newer compiler, so the PR opens an issue in each
 consumer listed above before it merges and the release notes say so. The
-`cxx-standard` job of `core.yml` (`tools/checks/check-cxx-standard.py`) fails
+`cxx-standard` job of `core.yml` (swarm-routing/.github's
+`tools/checks/check-cxx-standard.py`) fails
 when `core/` is below the minimum of the `ns3-dev` image CI builds in, so the
 move is never missed.
 

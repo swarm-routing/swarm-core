@@ -89,3 +89,10 @@ ruff-setup:
 .PHONY: dist
 dist: ## the release asset swarm-core-<ver>.tar.gz into dist/, checked (DIST_CHECK=0 skips the check); release.yml's build
 	tools/release/dist.sh "$${RELEASE_VERSION:-$$(cat VERSION)}" dist
+
+# The record of the public API (docs/api-policy.md "The API record"): regenerate
+# it after an API change and commit it. Needs clang++-18. The script is the org's
+# one copy (swarm-routing/swarm-adapter-ns3#272).
+.PHONY: api-surface
+api-surface: org-tools ## regenerate docs/api-surface.txt from core/'s headers
+	python3 -I "$(ORG_DIR)/tools/checks/check-api-surface.py" generate

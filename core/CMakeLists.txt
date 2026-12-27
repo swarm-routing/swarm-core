@@ -38,8 +38,9 @@ project(swarm_core VERSION ${_swarm_core_version} LANGUAGES CXX)
 
 # The C++ standard of the ns-3 release swarm-core supports: ns-3's
 # CMAKE_CXX_STANDARD_MINIMUM (C++23 from ns-3.46; docs/api-policy.md "C++
-# standard"). tools/checks/check-cxx-standard.py fails CI when this and the
-# cxx_std_ feature below fall behind the ns3-dev image's minimum.
+# standard"). The `cxx-standard` check (swarm-routing/.github
+# tools/checks/check-cxx-standard.py) fails when this and the cxx_std_ feature
+# below fall behind the ns3-dev image's minimum.
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
