@@ -196,7 +196,7 @@ classDiagram
 | 2026-11-29 | consumers adopt `det::`: [swarm-routing/ARA#356](https://github.com/swarm-routing/ARA/pull/356) and [swarm-routing/Termite#264](https://github.com/swarm-routing/Termite/pull/264) on by default, [swarm-routing/HOPNET#280](https://github.com/swarm-routing/HOPNET/pull/280) and [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298) behind a switch |
 | 2026-11-29 | maintainer decision: complete the RCAPA ([comment](https://github.com/swarm-routing/swarm-core/issues/113#issuecomment-7262261320)); reproducer rerun at v2.1.1 and v2.2.0, the `det::` selection golden test added; the site's byte gate still open |
 | 2026-11-30 | AntHocNet v2.10.0, with `det::` on by default ([swarm-routing/AntHocNet#1303](https://github.com/swarm-routing/AntHocNet/pull/1303)), pinned by the site ([swarm-routing/swarm-routing.github.io#462](https://github.com/swarm-routing/swarm-routing.github.io/pull/462)) |
-| 2026-12-25 | the site's [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249): every frame's bytes the same natively and in WebAssembly, for all five protocols on seeds 1, 2, 7 and 42 |
+| 2026-12-25 | the site's [run 51845143249](https://github.com/swarm-routing/swarm-routing.github.io/actions/runs/51845143249): every frame's length and FNV-1a hash matched natively and in WebAssembly, for all five protocols on seeds 1, 2, 7 and 42 |
 | 2026-12-26 | the site gates every protocol on that comparison ([swarm-routing/swarm-routing.github.io#563](https://github.com/swarm-routing/swarm-routing.github.io/pull/563)) and closes swarm-routing/swarm-routing.github.io#400; the gated run on `main` passes |
 
 ## Links
