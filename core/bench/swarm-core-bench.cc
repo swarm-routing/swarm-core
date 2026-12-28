@@ -24,6 +24,7 @@
 #include "../swarm-visited-path.h"
 #include "../swarm-wire.h"
 #include "../test/swarm-core-check.h"
+#include "small-encoder.h"
 
 #include <benchmark/benchmark.h>
 
@@ -541,6 +542,22 @@ void BM_AntEncodeFixed(benchmark::State& state) {
     }
 }
 BENCHMARK(BM_AntEncodeFixed);
+
+// SWC-003: a small header through an encoder in a source file of its own
+// (small-encoder.cc), into a buffer the caller keeps.
+void BM_SmallHeaderEncode(benchmark::State& state) {
+    SmallHeader header;
+    std::vector<std::uint8_t> bytes;
+    for (auto _ : state) {
+        ++header.sequence;
+        bytes.clear();
+        encodeSmallHeader(header, bytes);
+        benchmark::DoNotOptimize(bytes.data());
+        benchmark::ClobberMemory();
+    }
+    if (bytes.size() != kSmallHeaderBytes) state.SkipWithError("not the header's size");
+}
+BENCHMARK(BM_SmallHeaderEncode);
 
 }  // namespace
 
