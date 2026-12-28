@@ -52,7 +52,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -100,7 +100,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -198,7 +198,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -263,7 +263,7 @@ jobs:
     continue-on-error: true
     steps:
       # a docs-only change skips the steps below (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -298,7 +298,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -368,7 +368,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -385,7 +385,7 @@ jobs:
           id=$(docker create ghcr.io/swarm-routing/ns3-dev:latest-debug)
           docker cp "$id:/opt/ns-3/build-support" "$RUNNER_TEMP/ns-3/"
           docker rm "$id" > /dev/null
-      - uses: swarm-routing/.github/.github/actions/cxx-standard@2954a216708381bb0f0ddcde5aab98972f230327 # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/cxx-standard@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 2
         with:
