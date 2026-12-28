@@ -7,6 +7,8 @@ how to build, test and check it; what it holds is in
 
 ## Prerequisites
 
+The [dev container](#docker-and-dev-containers) has all of these but Docker.
+
 GNU Make, git, CMake 3.20 or newer, a C++23 compiler (CI builds with GCC 13,
 GCC 14 and Clang 18), Python 3.11 or newer (the org tooling `make check`
 fetches), `clang-format` for `make lint`, and Docker for `make shell`.
@@ -50,7 +52,15 @@ make check   # lint, test, licence headers and the org-sync check, as CI runs th
 ## Docker and dev containers
 
 `make shell` opens a shell in the `ghcr.io/swarm-routing/ns3-dev` image
-with this repository at `/src`. There is no `.devcontainer/`.
+with this repository at `/src`.
+
+**Dev container** ([`.devcontainer/`](../.devcontainer/)): open the repository
+in GitHub Codespaces or in VS Code ("Dev Containers: Reopen in Container"), or
+run `devcontainer up --workspace-folder .`. It is an Ubuntu 24.04 for amd64 and
+arm64, pinned by digest (how to bump it is beside the pin in
+`devcontainer.json`), without ns-3. `post-create.sh` installs GCC 13 and 14,
+Clang 18, CMake, clang-format 18 and Go, then builds `core/` and runs its
+tests. `make check` and `make api-surface` work in it as they are.
 
 ## Lint and format
 
