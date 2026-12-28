@@ -39,6 +39,11 @@ inline constexpr std::size_t kRouteActionCount =
 
 /// Optional observer a protocol's core notifies of routing events. Every
 /// method defaults to a no-op, so an observer overrides only what it reads.
+///
+/// A callback must not call the core that reports, not even to read: the core
+/// may be in the middle of a change, and a read may age or expire its tables.
+/// An observer that needs to act on an event notes it and acts after the core
+/// has returned, for example from a timer with zero delay.
 class IRouterObserver {
 public:
     virtual ~IRouterObserver() = default;
