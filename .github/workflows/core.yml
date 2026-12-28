@@ -314,13 +314,28 @@ jobs:
           CXX: g++-13
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git worktree add "$RUNNER_TEMP/base-src" "$BASE"
-          for side in base head; do
-            src=.; [ "$side" = head ] || src="$RUNNER_TEMP/base-src"
-            cmake -S "$src/core" -B "$RUNNER_TEMP/$side" -DCMAKE_BUILD_TYPE=Release \
-              -DSWARM_CORE_BENCH=ON -DSWARM_CORE_TESTS=OFF
-            cmake --build "$RUNNER_TEMP/$side" -j "$(nproc)" --target swarm_core_bench
-          done
+          build() {  # build <side> <source tree>
+            cmake -S "$2/core" -B "$RUNNER_TEMP/$1" -DCMAKE_BUILD_TYPE=Release \
+              -DSWARM_CORE_BENCH=ON -DSWARM_CORE_TESTS=OFF &&
+              cmake --build "$RUNNER_TEMP/$1" -j "$(nproc)" --target swarm_core_bench
+          }
+          build head .
+          # The base runs the head's benchmarks: the compiler's choices for core/
+          # depend on the file around it, so benchmarks that a pull request only
+          # adds would move the others (swarm-routing/swarm-adapter-ns3#174).
+          base="$RUNNER_TEMP/base-src"
+          git worktree add "$base" "$BASE"
+          rm -rf "$base/core/bench"
+          cp -r core/bench "$base/core/bench"
+          note="Both sides run this pull request's benchmarks."
+          if ! build base "$base"; then
+            echo "::notice::This pull request's benchmarks do not build on the base: it runs its own."
+            note="**The base runs its own benchmarks**, because this pull request's do not build on it. A row can move without a change in \`core/\`."
+            git -C "$base" clean -fdq core/bench
+            git -C "$base" checkout -q -- core/bench
+            build base "$base"
+          fi
+          echo "$note" > "$RUNNER_TEMP/note.txt"
       - name: Compare, interleaved
         if: steps.changes.outputs.docs-only != 'true'
         run: |
@@ -332,7 +347,7 @@ jobs:
           done
           python3 -I tools/bench/bench_compare.py compare --threshold 15 \
             --base "$RUNNER_TEMP"/base-*.json --head "$RUNNER_TEMP"/head-*.json \
-            --markdown "$RUNNER_TEMP/delta.md"
+            --note "$(cat "$RUNNER_TEMP/note.txt")" --markdown "$RUNNER_TEMP/delta.md"
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/delta.md"
 
   # core/'s C++ standard against the minimum of the ns-3 release swarm-core
