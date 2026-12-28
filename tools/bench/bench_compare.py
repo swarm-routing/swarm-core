@@ -4,30 +4,32 @@
 """The core microbenchmarks of a PR head against its base (#170).
 
 Reads Google Benchmark JSON files (``--benchmark_out_format=json``) written by
-the base build and by the head build on the same runner, takes the median CPU
-time per benchmark over every repetition of every file of a side, and prints
-the delta table as Markdown. A benchmark more than ``--threshold`` percent
+the base build and by the head build on the same runner, takes the lowest CPU
+time per benchmark over every repetition of every file of a side (other work on
+the runner only ever adds time, so the median flagged the same program against
+itself: swarm-routing/swarm-adapter-ns3#174), and prints the delta table as
+Markdown. A benchmark more than ``--threshold`` percent
 slower on the head gets a GitHub ``::warning::`` line (on stdout, which the
 runner turns into an annotation). Report-only: the exit status is 0 whatever
 the numbers, because shared runners are noisy; it is non-zero only when the
 input cannot be read.
 
     bench_compare.py compare --base base-*.json --head head-*.json \\
-        [--threshold 15] [--markdown delta.md] [--title TEXT]
+        [--threshold 15] [--markdown delta.md] [--title TEXT] [--note TEXT]
     bench_compare.py --self-test
 
 A benchmark only one side has is listed as ``new`` or ``removed``; its row
 has no delta. One that failed (``SkipWithError``) is listed as failed, with a
-warning, and is not compared. Each side runs its own ``core/bench/`` source, so a PR that
-changes a benchmark's body changes what that row measures: the table says so
-only through the PR's diff.
+warning, and is not compared. The ``bench`` job builds both sides with the
+head's ``core/bench/``, so that a PR which only adds benchmarks compares equal
+programs; when that does not compile on the base, each side has its own, and
+``--note`` says so above the table.
 """
 
 import argparse
 import contextlib
 import io
 import json
-import statistics
 import sys
 import tempfile
 from pathlib import Path
@@ -71,22 +73,24 @@ def compare(base, head, threshold):
     """Rows (name, base ns|None, head ns|None, delta %|None, slower?) in name order."""
     rows = []
     for name in sorted(set(base) | set(head)):
-        b = statistics.median(base[name]) if name in base else None
-        h = statistics.median(head[name]) if name in head else None
+        b = min(base[name]) if name in base else None
+        h = min(head[name]) if name in head else None
         delta = (h / b - 1.0) * 100.0 if b and h is not None else None
         rows.append((name, b, h, delta, delta is not None and delta > threshold))
     return rows
 
 
-def markdown(rows, threshold, title, nbase, nhead, failed=()):
+def markdown(rows, threshold, title, nbase, nhead, failed=(), note=""):
     """`failed`: (side, name, message) of each benchmark that gave no time."""
     slower = [r[0] for r in rows if r[4]]
     out = [f"## {title}", ""]
     out.append(
-        f"Median CPU time per operation over {nbase} base and {nhead} head sample(s) "
+        f"Lowest CPU time per operation over {nbase} base and {nhead} head sample(s) "
         f"per benchmark, same runner. Report-only; more than +{threshold:g} % is flagged."
     )
     out.append("")
+    if note:
+        out += [note, ""]
     if slower:
         out.append(
             f"**{len(slower)} slower than +{threshold:g} %:** "
@@ -124,7 +128,7 @@ def run_compare(args):
     rows = [r for r in compare(base, head, args.threshold) if r[0] not in skip]
     nbase = max((len(v) for v in base.values()), default=0)
     nhead = max((len(v) for v in head.values()), default=0)
-    md = markdown(rows, args.threshold, args.title, nbase, nhead, failed)
+    md = markdown(rows, args.threshold, args.title, nbase, nhead, failed, args.note)
     if args.markdown:
         Path(args.markdown).write_text(md)
     else:
@@ -193,29 +197,33 @@ def self_test():
         assert b["BM_A"] == [100, 102, 98], "aggregates are skipped, every repetition kept"
         assert b["BM_B"] == [1000.0, 1000.0], "us is scaled to ns"
         rows = {r[0]: r for r in compare(b, h, 15.0)}
-        assert rows["BM_A"][1] == 100 and rows["BM_A"][2] == 120, rows["BM_A"]
-        assert abs(rows["BM_A"][3] - 20.0) < 1e-9 and rows["BM_A"][4], "20 % slower is flagged"
+        assert rows["BM_A"][1] == 98 and rows["BM_A"][2] == 119, "the lowest of each side"
+        assert abs(rows["BM_A"][3] - 2100 / 98) < 1e-9 and rows["BM_A"][4], "21 % is flagged"
         assert abs(rows["BM_B"][3] - 10.0) < 1e-6 and not rows["BM_B"][4], "10 % is under +15 %"
         assert rows["BM_New"][1] is None and rows["BM_New"][3] is None and not rows["BM_New"][4]
         assert rows["BM_Gone"][2] is None and not rows["BM_Gone"][4]
         md = markdown(list(rows.values()), 15.0, "T", 3, 3)
-        assert "| `BM_A` | 100.0 ns | 120.0 ns | +20.0 % | slower |" in md, md
+        assert "| `BM_A` | 98.0 ns | 119.0 ns | +21.4 % | slower |" in md, md
         assert "| `BM_B` | 1.00 us | 1.10 us | +10.0 % |  |" in md, md
         assert (
             "| `BM_New` | | 7.0 ns | | new |" in md and "| `BM_Gone` | 5.0 ns | | | removed |" in md
         )
         assert "**1 slower than +15 %:** `BM_A`" in md, md
         assert "Nothing slower" in markdown([rows["BM_B"]], 15.0, "T", 1, 1)
+        # Noise on the runner: most of the head's samples are slow, its lowest is not.
+        noisy = compare({"BM_N": [100, 101, 102]}, {"BM_N": [101, 180, 190]}, 15.0)
+        assert not noisy[0][4], noisy
+        assert "\n\nN.\n\nNothing slower" in markdown(noisy, 15.0, "T", 3, 3, note="N.")
         # The command end to end: the warning line, the Markdown file.
         out = dd / "delta.md"
-        ns = argparse.Namespace(base=base, head=head, threshold=15.0, markdown=str(out), title="T")
+        ns = argparse.Namespace(base=base, head=head, threshold=15.0, markdown=str(out), title="T", note="")
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             assert run_compare(ns) == 0
         warn = buf.getvalue().splitlines()
         assert warn == [
-            "::warning title=core benchmark slower::BM_A: 100.0 ns -> 120.0 ns "
-            "(+20.0 %, threshold +15 %)"
+            "::warning title=core benchmark slower::BM_A: 98.0 ns -> 119.0 ns "
+            "(+21.4 %, threshold +15 %)"
         ], warn
         assert out.read_text().startswith("## T\n"), out.read_text()
         # A benchmark that fails on the head (one repetition is enough) is a
@@ -261,6 +269,7 @@ def main(argv=None):
         "--threshold", type=float, default=15.0, help="flag a slowdown above this %% (15)"
     )
     c.add_argument("--markdown", help="write the table here instead of stdout")
+    c.add_argument("--note", default="", help="a line to print above the table")
     c.add_argument("--title", default="Core microbenchmarks: this PR against its base")
     args = p.parse_args(argv)
     if args.self_test:
