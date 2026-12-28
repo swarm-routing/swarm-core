@@ -73,10 +73,10 @@ tar -xzf "$out/swarm-core-$ver.tar.gz" -C "$tmp/unpacked"
 src=$tmp/unpacked/swarm-core
 cmake -S "$src/core" -B "$tmp/core-build"
 cmake --build "$tmp/core-build" -j "$(nproc)"
-ctest --test-dir "$tmp/core-build" --output-on-failure
+ctest --test-dir "$tmp/core-build" --no-tests=error --output-on-failure
 cmake --install "$tmp/core-build" --prefix "$tmp/core-prefix"
 cmake -S "$src/core/test/consumer-package" -B "$tmp/core-consumer" \
     -DCMAKE_PREFIX_PATH="$tmp/core-prefix" -DSWARM_CORE_WANT="$ver"
 cmake --build "$tmp/core-consumer" -j "$(nproc)"
-ctest --test-dir "$tmp/core-consumer" --output-on-failure
+ctest --test-dir "$tmp/core-consumer" --no-tests=error --output-on-failure
 echo "dist.sh: swarm-core-$ver.tar.gz: its core/ passes ctest alone and installs as a package find_package(swarm-core $ver) finds"

@@ -24,7 +24,7 @@ build: ## build what this repo ships
 	cmake -S core -B build/core && cmake --build build/core -j
 
 test: ## the fast tests CI runs on every PR
-	cmake -S core -B build/core && cmake --build build/core -j && ctest --test-dir build/core --output-on-failure
+	cmake -S core -B build/core && cmake --build build/core -j && ctest --test-dir build/core --no-tests=error --output-on-failure
 
 # The org .clang-format (this repo ships none, as reusable-ns3-ci.yml falls back to it).
 lint: org-tools ## static checks, no changes

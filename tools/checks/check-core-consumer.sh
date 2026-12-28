@@ -79,12 +79,12 @@ for c in commands:
 sys.exit(1 if bad else 0)
 PY
 
-ctest --test-dir "$build" --output-on-failure >/dev/null || fail "the consumer's test failed"
+ctest --test-dir "$build" --no-tests=error --output-on-failure >/dev/null || fail "the consumer's test failed"
 
 cmake -S "$repo/core/test/consumer" -B "$build/sanitized" -DSWARM_CORE_SANITIZE=ON >/dev/null
 cmake --build "$build/sanitized" -j "$(nproc)" >/dev/null ||
     fail "the consumer does not build with SWARM_CORE_SANITIZE=ON"
-ctest --test-dir "$build/sanitized" --output-on-failure >/dev/null ||
+ctest --test-dir "$build/sanitized" --no-tests=error --output-on-failure >/dev/null ||
     fail "the consumer's test failed with SWARM_CORE_SANITIZE=ON"
 # --- the installed package (#133) --------------------------------------------
 ver=$(cat "$repo/VERSION")
@@ -106,7 +106,7 @@ pkg=$repo/core/test/consumer-package
 cmake -S "$pkg" -B "$build/package" -DCMAKE_PREFIX_PATH="$build/prefix" -DSWARM_CORE_WANT="$ver" >/dev/null ||
     fail "find_package(swarm-core $ver CONFIG) does not find the install"
 cmake --build "$build/package" -j "$(nproc)" >/dev/null || fail "the package consumer does not build"
-ctest --test-dir "$build/package" --output-on-failure >/dev/null || fail "the package consumer's test failed"
+ctest --test-dir "$build/package" --no-tests=error --output-on-failure >/dev/null || fail "the package consumer's test failed"
 # SameMajorVersion from 1.0, SameMinorVersion before it (docs/api-policy.md):
 # the release's own major.minor is accepted, a newer one and an older major (or,
 # before 1.0, an older minor) refused.
@@ -133,7 +133,7 @@ sha=$(sha256sum "$tarball" | cut -d' ' -f1)
 cmake -S "$pkg" -B "$build/url" -DSWARM_CORE_FROM=url -DSWARM_CORE_URL="file://$tarball" \
     -DSWARM_CORE_SHA256="$sha" >/dev/null || fail "FetchContent of the release tarball failed"
 cmake --build "$build/url" -j "$(nproc)" >/dev/null || fail "the URL consumer does not build"
-ctest --test-dir "$build/url" --output-on-failure >/dev/null || fail "the URL consumer's test failed"
+ctest --test-dir "$build/url" --no-tests=error --output-on-failure >/dev/null || fail "the URL consumer's test failed"
 if cmake -S "$pkg" -B "$build/badhash" -DSWARM_CORE_FROM=url -DSWARM_CORE_URL="file://$tarball" \
         -DSWARM_CORE_SHA256="$(printf '0%.0s' {1..64})" >/dev/null 2>&1; then
     fail "FetchContent accepted the tarball under a wrong URL_HASH"
