@@ -30,7 +30,7 @@ this ladder starts at the first release from this repository (#6, #10).
 | **v2.2.0** "deterministic math" (shipped 2026-11-29) | `det::exp`, `det::pow` and the opt-in `det::` selection and evaporation variants, the corrective action of SWC-001 (#113, #114). **Exit:** golden bit patterns pass on every compiler leg; the existing functions keep their results | Changing the default of any protocol: each adopts `det::` in its own repository |
 | **v2.2.1** (patch, shipped 2026-12-01) | `core/` builds clean at `-O3` on GCC 13 and 14 (SWC-002, #120, #123). **Exit:** a Release leg with warnings as errors per compiler in `core.yml`; the same bytes on the wire | New API |
 | **v2.3.0** "positions of other nodes" (shipped 2026-12-03) | The experimental `ILocationService` (#127, #128). **Exit:** additions only in `docs/api-surface.txt` | Freezing `ILocationService`, which waits for a second protocol to use it (`docs/api-policy.md`, "Experimental") |
-| **v2.4.0** (the next minor, not scheduled) | `SpanWireWriter`, the frozen `ILocationProvider`, the contract suite's energy and location providers, and `WireWriter` inlined again (SWC-003, #184). **Exit:** #187 merged; `make api-surface-since REF=v2.3.0` finds nothing removed or changed; `core`, `fuzz`, `cxx-standard` and `api-surface` green on `main`; no open `release:v2.4.0` issue. See [below](#v240-what-is-on-main-since-v230) | Anything of the host contract |
+| **v2.4.0** (the next minor, not scheduled) | `SpanWireWriter`, the frozen `ILocationProvider`, the contract suite's energy and location providers, and `WireWriter` inlined again (SWC-003, #184). **Exit:** `make api-surface-since REF=v2.3.0` finds nothing removed or changed; `core`, `fuzz`, `cxx-standard` and `api-surface` green on `main`; no open `release:v2.4.0` issue. See [below](#v240-what-is-on-main-since-v230) | Anything of the host contract |
 | **v3.0.0** "the host contract" (not started; version decided 2026-11-24, #11) | Epic #62: one interface every protocol core is driven through on any host (#59), `NodeAddress` as an opaque node id (#60), link signals as one port with fallbacks (#61), and the simulator-neutral host library (swarm-routing/.github#254). **Exit:** see below | See below |
 
 ### v2.4.0: what is on main since v2.3.0
@@ -39,13 +39,19 @@ What changes for a consumer. The rest is CI, documentation and org templates.
 
 | Change | Evidence | Who gains |
 |---|---|---|
-| `WireWriter` no longer calls a function per field with GCC 13 at `-O3` (SWC-003, since v2.2.1) | #185 (`b6bcf37`), completed by #187 (open); [the RCAPA](rcapa/rcapa-wire-writer-append-not-inlined.md) | Encoding with GCC 13 at `-O3`, v2.3.0 to #187: AntHocNet 1263 to 444 ns, HOPNET 447 to 139, POSANT 81 to 35, Termite 46 to 13, ARA 40 to 11. BeeSensor about 11 % less. BeeAdHoc and Q-Swarm lose the same calls but were not timed |
+| `WireWriter` no longer calls a function per field with GCC 13 at `-O3` (SWC-003, since v2.2.1) | #185 (`b6bcf37`), completed by #187 (`5a19a5d`); [the RCAPA](rcapa/rcapa-wire-writer-append-not-inlined.md) | Encoding with GCC 13 at `-O3`, v2.3.0 to #187: AntHocNet 1263 to 444 ns, HOPNET 444 to 137, BeeAdHoc 130 to 60, POSANT 80 to 34, Termite 46 to 13, ARA 39 to 11, Q-Swarm 33 to 12, BeeSensor 148 to 131. A whole run does not get measurably faster, see below |
 | `SpanWireWriter`: fields written into bytes the caller sized | #168 (`b516905`) | None yet. It is for frames of many fields (swarm-routing/swarm-adapter-ns3#157) |
 | `ILocationProvider`, `GeoPose` and `Vec3` leave the experimental set | #162 (`ec26e70`), #73 | POSANT, which builds on them: they are now inside the SemVer promise |
 | `ContractProviders::energyProvider` and `locationProvider`: the contract suite can hand a protocol both | #160 (`be4648c`), #72 | BeeAdHoc (energy) and POSANT (location), once their tests pass them; the other users of the suite need no change |
 
-**#185 without #187 must not ship:** with GCC 14 it makes ARA, HOPNET, Termite
-and POSANT about 3 times slower to encode than v2.3.0 does.
+**Whole runs show no difference (SWC-003).** GCC 13 at `-O3`, user time, paired
+against v2.3.0 with the same output from every version: BeeSensor's ns-3 example
+(ns-3.49, 36 nodes, 30 s, 8 pairs) takes about 7.0 s with either, and ARA's
+testbench network (100 nodes, 20 seeds, 15 pairs) 0.43 s. The medians differ by
++1.1 % and -0.3 %, inside the runs' own spread of about 5 %. BeeSensor's is
+the only ns-3 module that encodes every message through `WireWriter`; the others
+write into ns-3's buffer or a fixed one. So the gain is for code that encodes a
+lot and does little else.
 
 ### v3.0.0's exit criteria
 
