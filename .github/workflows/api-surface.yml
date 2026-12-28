@@ -43,7 +43,7 @@ jobs:
         with:
           egress-policy: audit
       # a docs-only change skips the steps below; the check still reports (swarm-routing/.github#581)
-      - uses: swarm-routing/.github/.github/actions/changes@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/changes@ce4e26404fb39608c51fa7db4e753c7478958c49 # main@2026-12-28
         id: changes
         timeout-minutes: 2
         with:
@@ -53,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0  # the base commit's record
-      - uses: swarm-routing/.github/.github/actions/api-surface@8fc0686c43096453257e7461ac6b88ea5a056d7e # main@2026-12-28
+      - uses: swarm-routing/.github/.github/actions/api-surface@ce4e26404fb39608c51fa7db4e753c7478958c49 # main@2026-12-28
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 12
 
