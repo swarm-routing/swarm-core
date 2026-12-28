@@ -130,6 +130,13 @@ jobs:
           cmake -S core -B build/release -DCMAKE_BUILD_TYPE=Release
           cmake --build build/release -j "$(nproc)"
           ctest --test-dir build/release --output-on-failure
+      # an encoder in a file of its own, as the protocols have (SWC-003,
+      # swarm-routing/swarm-core#184)
+      - name: The wire writer is inlined into an encoder
+        if: steps.changes.outputs.docs-only != 'true'
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: tools/checks/check-wire-inlined.sh
       # The same with -fPIC, the flags vcpkg's x64-linux toolchain compiles the
       # `swarm-core` port with (-fPIC -O3 -DNDEBUG, warnings as errors): GCC
       # warns differently with it, and a warning first seen in the registry

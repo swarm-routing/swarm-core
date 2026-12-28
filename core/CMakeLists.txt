@@ -165,7 +165,7 @@ if(SWARM_CORE_BENCH)
   set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
   FetchContent_MakeAvailable(googlebenchmark)
 
-  add_executable(swarm_core_bench bench/swarm-core-bench.cc)
+  add_executable(swarm_core_bench bench/swarm-core-bench.cc bench/small-encoder.cc)
   target_compile_options(swarm_core_bench PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
   target_link_libraries(swarm_core_bench PRIVATE swarm_core benchmark::benchmark)
 endif()
