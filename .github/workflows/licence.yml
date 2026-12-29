@@ -18,7 +18,7 @@ jobs:
   headers:
     uses: swarm-routing/.github/.github/workflows/reusable-licence-check.yml@d76a9210f429b915bc24abb2066a08f1dc97a4dc # main@2026-12-29
     with:
-      dual-roots: 'core/ tools/'
+      dual-roots: 'core/ tools/ .devcontainer/'
       core-roots: 'core/'
       # The dev-only microbenchmarks include <benchmark/benchmark.h>, outside
       # the standard library: they are never shipped (as in swarm-adapter-ns3).
