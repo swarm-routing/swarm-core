@@ -1,0 +1,26 @@
+// Dev container (#190): GitHub Codespaces, or VS Code "Dev Containers: Reopen
+// in Container". post-create.sh installs CI's compilers and tools, builds core/
+// and runs its tests. No ns-3: core/ has no simulator in it.
+// (JSONC: comments are part of the format.)
+{
+  "name": "swarm-core",
+
+  // Ubuntu 24.04, as CI's runners, for amd64 and arm64. Pinned by digest:
+  // the tag is a rolling one. Bumping is manual, no bot reads this file:
+  //   docker pull mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+  //   docker inspect --format '{{index .RepoDigests 0}}' mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+  // then put the digest and the image's date below, and open the container once.
+  // mcr.microsoft.com/devcontainers/base:ubuntu-24.04 (2.0.5, 2025-10-16)
+  "image": "mcr.microsoft.com/devcontainers/base@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae",
+
+  // the image's user, who has sudo: files made here stay yours on the host
+  "remoteUser": "vscode",
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-vscode.cpptools", "ms-vscode.cmake-tools", "ms-python.python"]
+    }
+  }
+}

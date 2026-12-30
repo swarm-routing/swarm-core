@@ -84,11 +84,12 @@ in the record: the tests and the consumer checks cover them.
 The `api-surface` check (`.github/workflows/api-surface.yml`) regenerates it
 on every PR: a PR that adds to the API commits the new record (a minor), and
 a PR that removes or changes a line of the base's record must be marked
-breaking, a `!` before the colon of its title (`feat!: ...`) or a
-`BREAKING CHANGE:` footer (a major after 1.0). A deprecation adds a
-`deprecated` or `*-support` line and changes none, so it reads as the minor
-it is. Until the v1.0.0 freeze the check was report-only (a warning); the
-freeze made it strict and a required check.
+breaking by a `!` before the colon of its title (`feat!: ...`; a major after
+1.0). A `BREAKING CHANGE:` footer in the PR's body explains the change but
+does not mark it: the squash commit on `main` takes the title, not the body.
+A deprecation adds a `deprecated` or `*-support` line and changes none, so it
+reads as the minor it is. Until the v1.0.0 freeze the check was report-only (a
+warning); the freeze made it strict and a required check.
 
 ## Experimental
 
@@ -172,8 +173,7 @@ Releases follow [SemVer](https://semver.org), read against the API above:
   entry says so, and each consumer gets an issue before it merges.
 
 Commit titles drive the bump (Commitizen, `.cz.toml`): `feat:` is a minor,
-`fix:` a patch, and a breaking change is marked `feat!:` / `fix!:` or with a
-`BREAKING CHANGE:` footer.
+`fix:` a patch, and a breaking change is marked `feat!:` / `fix!:`.
 
 ### `kSwarmCoreApiVersion`
 

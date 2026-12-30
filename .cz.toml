@@ -12,7 +12,9 @@ name = "cz_conventional_commits"
 version = "2.3.0"
 version_scheme = "semver"
 tag_format = "v$version"
-# a breaking change (`!`, BREAKING CHANGE:) bumps the major (docs/api-policy.md)
+# a breaking change (`!` in the PR title) bumps the major (docs/api-policy.md).
+# So does a `BREAKING CHANGE:` line in a branch's commit message, which the squash
+# commit keeps: write it only in a PR whose title has the `!`.
 major_version_zero = false
 update_changelog_on_bump = true
 version_files = ["VERSION", "CITATION.cff:^version:"]

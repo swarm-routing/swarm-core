@@ -11,6 +11,7 @@ Licensed per directory, as AntHocNet
 | `core/` (the primitives, testbench, tests, benchmarks, fuzz targets; also [`core/LICENSE`](core/LICENSE)) | `MIT OR GPL-2.0-only` |
 | `tools/` (checks, bench comparison, release packaging) | `MIT OR GPL-2.0-only` |
 | `docs/` | `MIT OR GPL-2.0-only` |
+| `.devcontainer/` (the dev container) | `MIT OR GPL-2.0-only` |
 
 <!-- org-sync:begin licence-texts -->
 Texts: [`LICENSE`](LICENSE) (GPL-2.0) and [`LICENSE-MIT`](LICENSE-MIT) (the
