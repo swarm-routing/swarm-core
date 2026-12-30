@@ -117,7 +117,7 @@ jobs:
           "$CXX" --version | head -n 1
           cmake -S core -B build/debug -DCMAKE_BUILD_TYPE=Debug
           cmake --build build/debug -j "$(nproc)"
-          ctest --test-dir build/debug --output-on-failure
+          ctest --test-dir build/debug --no-tests=error --output-on-failure
       # -O3, as a consumer building the release tarball on its own gets with
       # -DCMAKE_BUILD_TYPE=Release (tests and -Werror on): GCC's -O3-only
       # warnings never showed in the debug builds (SWC-002,
@@ -129,7 +129,7 @@ jobs:
         run: |
           cmake -S core -B build/release -DCMAKE_BUILD_TYPE=Release
           cmake --build build/release -j "$(nproc)"
-          ctest --test-dir build/release --output-on-failure
+          ctest --test-dir build/release --no-tests=error --output-on-failure
       # an encoder in a file of its own, as the protocols have (SWC-003,
       # swarm-routing/swarm-core#184)
       - name: The wire writer is inlined into an encoder
@@ -149,7 +149,7 @@ jobs:
         run: |
           cmake -S core -B build/release-pic -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fPIC
           cmake --build build/release-pic -j "$(nproc)"
-          ctest --test-dir build/release-pic --output-on-failure
+          ctest --test-dir build/release-pic --no-tests=error --output-on-failure
       - name: Build and test (ASan + UBSan)
         if: steps.changes.outputs.docs-only != 'true'
         env:
@@ -157,7 +157,7 @@ jobs:
         run: |
           cmake -S core -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DSWARM_CORE_SANITIZE=ON
           cmake --build build/sanitized -j "$(nproc)"
-          ctest --test-dir build/sanitized --output-on-failure
+          ctest --test-dir build/sanitized --no-tests=error --output-on-failure
 
   # The required check: every compiler leg and `core checks` passed.
   core:
@@ -278,7 +278,7 @@ jobs:
         run: |
           cmake -S core -B build/msvc
           cmake --build build/msvc --config Debug -j 4
-          ctest --test-dir build/msvc -C Debug --output-on-failure
+          ctest --test-dir build/msvc -C Debug --no-tests=error --output-on-failure
 
   # The microbenchmarks of a pull request against its base, on one runner,
   # interleaved (SWC-003, swarm-routing/swarm-core#184; the job
